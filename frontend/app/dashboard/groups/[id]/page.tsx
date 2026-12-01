@@ -171,19 +171,20 @@ export default function GroupDetailPage() {
             >
               ← Back to Groups
             </Link>
-            <div className="flex justify-between items-start">
-              <div>
-                <h1 className="text-3xl font-bold">{groupData.group.name}</h1>
+            {/* On phones the buttons sit below the name and description; one row from sm up */}
+            <div className="flex flex-col gap-4 sm:flex-row sm:justify-between sm:items-start">
+              <div className="min-w-0">
+                <h1 className="text-3xl font-bold break-words">{groupData.group.name}</h1>
                 {groupData.group.description && (
                   <p className="text-muted-foreground mt-2">
                     {groupData.group.description}
                   </p>
                 )}
               </div>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <Link
                   href={`/dashboard/wishlists/new?group=${groupId}`}
-                  className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:opacity-90 font-medium"
+                  className="flex-1 sm:flex-none text-center whitespace-nowrap px-3 sm:px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:opacity-90 font-medium"
                 >
                   + Item
                 </Link>
@@ -191,13 +192,13 @@ export default function GroupDetailPage() {
                   <>
                     <button
                       onClick={() => setShowInviteModal(true)}
-                      className="px-4 py-2 bg-secondary text-secondary-foreground rounded-lg hover:opacity-90 font-medium"
+                      className="flex-1 sm:flex-none text-center whitespace-nowrap px-3 sm:px-4 py-2 bg-secondary text-secondary-foreground rounded-lg hover:opacity-90 font-medium"
                     >
                       + Member
                     </button>
                     <Link
                       href={`/dashboard/groups/${groupId}/manage`}
-                      className="px-4 py-2 bg-secondary text-secondary-foreground rounded-lg font-medium hover:opacity-90"
+                      className="flex-1 sm:flex-none text-center whitespace-nowrap px-3 sm:px-4 py-2 bg-secondary text-secondary-foreground rounded-lg font-medium hover:opacity-90"
                     >
                       Manage Group
                     </Link>
