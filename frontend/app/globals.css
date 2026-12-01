@@ -2,8 +2,24 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
+ * Skins
+ * -----
+ * A skin is a set of CSS variables keyed off the data-skin attribute on <html>
+ * (set before first paint by the script in app/layout.tsx).
+ *
+ * To add a skin:
+ *   1. Add a [data-skin="name"] block (light) and a [data-skin="name"].dark block
+ *      below the Classic blocks, defining every token Classic defines.
+ *   2. Add the name to SKINS in lib/skins.ts.
+ *
+ * Components must only use these tokens (through Tailwind classes such as
+ * bg-primary, shadow-card, font-display), never raw colors.
+ * Classic is the default and also applies when data-skin is missing.
+ */
 @layer base {
-  :root {
+  :root,
+  [data-skin="classic"] {
     --background: 0 0% 100%;
     --foreground: 222.2 84% 4.9%;
     --card: 0 0% 100%;
@@ -20,13 +36,22 @@
     --accent-foreground: 222.2 47.4% 11.2%;
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 210 40% 98%;
+    --success: 142.1 76.2% 36.3%;
+    --success-foreground: 0 0% 100%;
     --border: 214.3 31.8% 91.4%;
     --input: 214.3 31.8% 91.4%;
     --ring: 221.2 83.2% 53.3%;
+
     --radius: 0.5rem;
+    --font-body: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+    --font-display: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+    --shadow-card: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+    --shadow-card-hover: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+    --ease-skin: cubic-bezier(0.2, 0.8, 0.2, 1);
   }
 
-  .dark {
+  .dark,
+  [data-skin="classic"].dark {
     --background: 222.2 84% 4.9%;
     --foreground: 210 40% 98%;
     --card: 222.2 84% 4.9%;
@@ -43,6 +68,8 @@
     --accent-foreground: 210 40% 98%;
     --destructive: 0 62.8% 30.6%;
     --destructive-foreground: 210 40% 98%;
+    --success: 142.1 70.6% 45.3%;
+    --success-foreground: 144.9 80.4% 10%;
     --border: 217.2 32.6% 17.5%;
     --input: 217.2 32.6% 17.5%;
     --ring: 224.3 76.3% 48%;
@@ -58,9 +85,102 @@
   }
 }
 
+/*
+ * Shared building blocks. Built only from tokens, so they follow the active skin.
+ */
 @layer components {
   .input {
     @apply w-full px-3 py-2 border border-input rounded-md bg-background text-foreground shadow-sm;
     @apply focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-0;
+  }
+
+  .btn {
+    @apply inline-flex h-10 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-4 text-sm font-medium;
+    @apply transition duration-150 ease-skin disabled:cursor-not-allowed disabled:opacity-50;
+    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background;
+  }
+  .btn-sm {
+    @apply h-8 px-3 text-[13px];
+  }
+  .btn-primary {
+    @apply bg-primary text-primary-foreground hover:opacity-90;
+  }
+  .btn-ghost {
+    @apply border border-border bg-card text-foreground hover:bg-accent;
+  }
+  .btn-success {
+    @apply bg-success/10 text-success hover:bg-success/20;
+  }
+  .btn-danger {
+    @apply bg-destructive text-destructive-foreground hover:opacity-90;
+  }
+
+  .card {
+    @apply rounded-lg border border-border bg-card text-card-foreground shadow-card;
+  }
+  .card-hover {
+    @apply transition-shadow duration-200 ease-skin hover:shadow-card-hover;
+  }
+
+  .page-title {
+    @apply font-display text-3xl font-bold tracking-tight;
+  }
+  .section-title {
+    @apply font-display text-xl font-semibold;
+  }
+  .eyebrow {
+    @apply text-xs font-semibold uppercase tracking-wider text-primary;
+  }
+  .tag {
+    @apply inline-flex items-center rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary;
+  }
+  .avatar {
+    @apply inline-grid h-6 w-6 shrink-0 place-items-center rounded-full bg-primary/15 text-[11px] font-bold text-primary;
+  }
+}
+
+/*
+ * Nav logo hover: the gift lid pops open while a shimmer sweeps across the
+ * wordmark and leaves it in the primary color.
+ */
+@layer components {
+  .logo-lid {
+    transform-box: fill-box;
+    transform-origin: 15% 100%;
+    transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .logo:hover .logo-lid,
+  .logo:focus-visible .logo-lid {
+    transform: translateY(-3px) rotate(-10deg);
+  }
+
+  .logo-text {
+    background-image: linear-gradient(
+      110deg,
+      hsl(var(--primary)) 0%,
+      hsl(var(--primary)) 42%,
+      hsl(var(--primary) / 0.35) 50%,
+      hsl(var(--card-foreground)) 58%,
+      hsl(var(--card-foreground)) 100%
+    );
+    background-size: 260% 100%;
+    background-position: 100% 0;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    transition: background-position 0.6s var(--ease-skin);
+  }
+  .logo:hover .logo-text,
+  .logo:focus-visible .logo-text {
+    background-position: 0% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
   }
 }

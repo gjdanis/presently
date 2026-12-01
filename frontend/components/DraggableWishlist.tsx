@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { DeleteItemButton } from '@/components/DeleteItemButton'
+import { useToast } from '@/components/Toast'
 import { api } from '@/lib/api'
 import type { WishlistItem } from '@/lib/types'
 import {
@@ -150,8 +151,7 @@ export function DraggableWishlist({
   onEditItem?: (item: WishlistItem) => void
 }) {
   const [items, setItems] = useState(initialItems)
-  const [reorderMessage, setReorderMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
-  const [undoItem, setUndoItem] = useState<WishlistItem | null>(null)
+  const toast = useToast()
 
   useEffect(() => {
     setItems(initialItems)
@@ -174,25 +174,26 @@ export function DraggableWishlist({
 
     // Optimistically remove from list
     setItems((prevItems) => prevItems.filter((i) => i.id !== itemId))
-    setUndoItem(item)
+    toast(`Marked "${item.name}" as received`, {
+      action: { label: 'Undo', onClick: () => handleUndo(item) },
+    })
 
     try {
       await api.markReceived(itemId)
     } catch (error) {
       // Revert on failure
       setItems((prevItems) => [...prevItems, item].sort((a, b) => a.rank - b.rank))
-      setUndoItem(null)
+      toast("Couldn't mark that as received. Try again.", { tone: 'error' })
       if (process.env.NODE_ENV === 'development') console.error('Error marking item received:', error)
     }
   }
 
-  async function handleUndo() {
-    if (!undoItem) return
-    setUndoItem(null)
+  async function handleUndo(item: WishlistItem) {
     try {
-      await api.markReceived(undoItem.id) // toggles back
-      setItems((prevItems) => [...prevItems, undoItem].sort((a, b) => a.rank - b.rank))
+      await api.markReceived(item.id) // toggles back
+      setItems((prevItems) => [...prevItems, item].sort((a, b) => a.rank - b.rank))
     } catch (error) {
+      toast("Couldn't undo. Try again.", { tone: 'error' })
       if (process.env.NODE_ENV === 'development') console.error('Error undoing received:', error)
     }
   }
@@ -219,9 +220,7 @@ export function DraggableWishlist({
 
       await api.reorderItems(updates)
 
-      // Show success message
-      setReorderMessage({ type: 'success', text: 'Order saved' })
-      setTimeout(() => setReorderMessage(null), 3000)
+      toast('Order saved')
 
       if (onReorder) {
         onReorder()
@@ -230,8 +229,7 @@ export function DraggableWishlist({
       if (process.env.NODE_ENV === 'development') console.error('Error reordering items:', error)
       // Revert on error
       setItems(initialItems)
-      setReorderMessage({ type: 'error', text: 'Failed to save order' })
-      setTimeout(() => setReorderMessage(null), 5000)
+      toast("Couldn't save the new order. Try again.", { tone: 'error' })
     }
   }
 
@@ -242,30 +240,6 @@ export function DraggableWishlist({
       onDragEnd={handleDragEnd}
     >
       <SortableContext items={items} strategy={verticalListSortingStrategy}>
-        {undoItem && (
-          <div className="flex items-center justify-between mb-4 px-4 py-2 rounded-lg bg-primary/10 text-primary text-sm">
-            <div className="flex items-center gap-3">
-              <span>"{undoItem.name}" marked as received</span>
-              <button onClick={handleUndo} className="font-medium underline hover:opacity-80">
-                Undo
-              </button>
-            </div>
-            <button onClick={() => setUndoItem(null)} className="hover:opacity-60 ml-4" aria-label="Dismiss">
-              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-            </button>
-          </div>
-        )}
-        {reorderMessage && (
-          <p
-            className={`text-sm mb-4 px-4 py-2 rounded-lg ${
-              reorderMessage.type === 'success'
-                ? 'bg-primary/10 text-primary'
-                : 'bg-destructive/10 text-destructive'
-            }`}
-          >
-            {reorderMessage.text}
-          </p>
-        )}
         <div className="space-y-4">
           {items.map((item) => (
             <SortableItem
