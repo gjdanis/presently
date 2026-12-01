@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <style>
+    .box { fill: #2563EB; }
+    .bow { fill: none; stroke: #2563EB; }
+    @media (prefers-color-scheme: dark) {
+      .box { fill: #3B82F6; }
+      .bow { stroke: #3B82F6; }
+    }
+  </style>
+  <rect class="box" x="4" y="13" width="24" height="16" rx="3"/>
+  <rect class="box" x="2.5" y="9.5" width="27" height="6" rx="2"/>
+  <rect x="14" y="9.5" width="4" height="19.5" fill="#fff" opacity="0.9"/>
+  <path class="bow" d="M16 9.5c-2-5-8-6-8-2s5 3 8 2zm0 0c2-5 8-6 8-2s-5 3-8 2z" stroke-width="2.4" stroke-linejoin="round"/>
+</svg>

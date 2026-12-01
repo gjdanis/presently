@@ -10,6 +10,7 @@ import { InviteMemberModal } from '@/components/InviteMemberModal'
 import { ItemDetailModal } from '@/components/ItemDetailModal'
 import { EditItemModal } from '@/components/EditItemModal'
 import { WishlistItemCard } from '@/components/WishlistItemCard'
+import { useToast } from '@/components/Toast'
 import { api } from '@/lib/api'
 import type { GroupDetail, WishlistItem } from '@/lib/types'
 
@@ -25,7 +26,7 @@ export default function GroupDetailPage() {
   const [hidePurchased, setHidePurchased] = useState(false)
   const [selectedItem, setSelectedItem] = useState<WishlistItem | null>(null)
   const [editingItem, setEditingItem] = useState<WishlistItem | null>(null)
-  const [undoItem, setUndoItem] = useState<WishlistItem | null>(null)
+  const toast = useToast()
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
@@ -52,7 +53,9 @@ export default function GroupDetailPage() {
         })),
       }
     })
-    setUndoItem(item)
+    toast(`Marked "${item.name}" as received`, {
+      action: { label: 'Undo', onClick: () => handleUndo(item) },
+    })
     try {
       await api.markReceived(item.id)
     } catch (error) {
@@ -68,15 +71,12 @@ export default function GroupDetailPage() {
           ),
         }
       })
-      setUndoItem(null)
+      toast("Couldn't mark that as received. Try again.", { tone: 'error' })
       if (process.env.NODE_ENV === 'development') console.error('Error marking item received:', error)
     }
   }
 
-  async function handleUndo() {
-    if (!undoItem) return
-    const item = undoItem
-    setUndoItem(null)
+  async function handleUndo(item: any) {
     try {
       await api.markReceived(item.id)
       setGroupData((prevData) => {
@@ -91,6 +91,7 @@ export default function GroupDetailPage() {
         }
       })
     } catch (error) {
+      toast("Couldn't undo. Try again.", { tone: 'error' })
       if (process.env.NODE_ENV === 'development') console.error('Error undoing received:', error)
     }
   }
@@ -196,7 +197,7 @@ export default function GroupDetailPage() {
                     </button>
                     <Link
                       href={`/dashboard/groups/${groupId}/manage`}
-                      className="px-4 py-2 bg-primary text-primary-foreground rounded-lg font-medium hover:opacity-90"
+                      className="px-4 py-2 bg-secondary text-secondary-foreground rounded-lg font-medium hover:opacity-90"
                     >
                       Manage Group
                     </Link>
@@ -254,19 +255,6 @@ export default function GroupDetailPage() {
           ) : (
             <div className="bg-card rounded-lg shadow border border-border">
               <div className="p-6">
-                {undoItem && (
-                  <div className="flex items-center justify-between mb-4 px-4 py-2 rounded-lg bg-primary/10 text-primary text-sm">
-                    <div className="flex items-center gap-3">
-                      <span>"{undoItem.name}" marked as received</span>
-                      <button onClick={handleUndo} className="font-medium underline hover:opacity-80">
-                        Undo
-                      </button>
-                    </div>
-                    <button onClick={() => setUndoItem(null)} className="hover:opacity-60 ml-4" aria-label="Dismiss">
-                      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-                    </button>
-                  </div>
-                )}
                 <div className="flex justify-between items-center mb-4">
                   <h3 className="text-xl font-semibold text-foreground">
                     {selectedWishlist.user_name}'s Wishlist
@@ -333,6 +321,7 @@ export default function GroupDetailPage() {
                           onMarkReceived={isOwnItem ? () => handleMarkReceived(item) : undefined}
                           editMode={isOwnItem}
                           highlightPurchased={purchasedByMe}
+                          dimmed={!isOwnItem && isPurchased && !purchasedByMe}
                           actionButton={
                             !isOwnItem ? (
                               <PurchaseButton

@@ -11,6 +11,8 @@ type WishlistItemCardProps = {
   onMarkReceived?: () => void
   editMode?: boolean
   highlightPurchased?: boolean
+  /** Fade the card, e.g. when someone else has already claimed it */
+  dimmed?: boolean
   actionButton?: ReactNode
 }
 
@@ -21,6 +23,7 @@ export function WishlistItemCard({
   onMarkReceived,
   editMode = true,
   highlightPurchased = false,
+  dimmed = false,
   actionButton
 }: WishlistItemCardProps) {
   const photoUrl = item.photo_url
@@ -136,7 +139,7 @@ export function WishlistItemCard({
       highlightPurchased
         ? 'border-2 border-primary bg-primary/10'
         : 'border border-border bg-card'
-    }`}>
+    } ${dimmed ? 'opacity-60 hover:opacity-100' : ''}`}>
       {cardContent}
     </div>
   )
