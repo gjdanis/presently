@@ -106,20 +106,21 @@ export default function DashboardPage() {
       <main className="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8">
         <div className="px-4 py-6 sm:px-0 space-y-6">
           {/* Header with greeting and actions */}
-          <div className="flex justify-between items-center">
+          {/* On phones the buttons sit below the heading, side by side; one row from sm up */}
+          <div className="flex flex-col gap-4 sm:flex-row sm:justify-between sm:items-center">
             <h1 className="text-3xl font-bold">
               Dashboard
             </h1>
             <div className="flex gap-3">
               <Link
                 href="/dashboard/wishlists/new"
-                className="px-4 py-2 bg-primary text-primary-foreground rounded-lg font-medium hover:opacity-90 transition-opacity"
+                className="flex-1 sm:flex-none text-center whitespace-nowrap px-4 py-2 bg-primary text-primary-foreground rounded-lg font-medium hover:opacity-90 transition-opacity"
               >
                 + Add Item
               </Link>
               <Link
                 href="/dashboard/groups/new"
-                className="px-4 py-2 bg-secondary text-secondary-foreground rounded-lg font-medium hover:opacity-90 transition-colors"
+                className="flex-1 sm:flex-none text-center whitespace-nowrap px-4 py-2 bg-secondary text-secondary-foreground rounded-lg font-medium hover:opacity-90 transition-colors"
               >
                 + Create Group
               </Link>

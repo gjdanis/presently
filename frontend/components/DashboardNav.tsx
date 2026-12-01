@@ -9,32 +9,12 @@ import { HelpDialog } from './HelpDialog'
 import { FeedbackDialog } from './FeedbackDialog'
 import { EditProfileModal } from './EditProfileModal'
 import { useAuth } from '@/lib/contexts/AuthContext'
+import { LogoMark } from './Logo'
 
 const TABS = [
   { href: '/dashboard/groups', label: 'Groups', icon: Users, isActive: (p: string) => p.startsWith('/dashboard/groups') },
   { href: '/dashboard/wishlists', label: 'Wishlist', icon: Gift, isActive: (p: string) => p.startsWith('/dashboard/wishlists') },
 ]
-
-function Logo() {
-  // The lid group (lid, top of the ribbon, bow) pops open on hover: see .logo-lid in globals.css
-  return (
-    <svg viewBox="0 0 32 32" className="h-7 w-7 overflow-visible" aria-hidden="true">
-      <rect x="4" y="12" width="24" height="16" rx="3" className="fill-primary" />
-      <rect x="14" y="14" width="4" height="14" className="fill-primary-foreground" opacity="0.85" />
-      <g className="logo-lid">
-        <rect x="2.5" y="9" width="27" height="6" rx="2" className="fill-primary" />
-        <rect x="14" y="9" width="4" height="6" className="fill-primary-foreground" opacity="0.85" />
-        <path
-          d="M16 9c-2-5-8-6-8-2s5 3 8 2zm0 0c2-5 8-6 8-2s-5 3-8 2z"
-          fill="none"
-          strokeWidth="2.4"
-          strokeLinejoin="round"
-          className="stroke-primary"
-        />
-      </g>
-    </svg>
-  )
-}
 
 export function DashboardNav({ userName }: { userName: string }) {
   const pathname = usePathname()
@@ -76,7 +56,7 @@ export function DashboardNav({ userName }: { userName: string }) {
       <nav className="sticky top-0 z-50 border-b border-border bg-card/90 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-7xl items-center gap-6 px-4 sm:px-6 lg:px-8">
           <Link href="/dashboard" className="logo flex items-center gap-2 rounded-md font-display text-xl font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-            <Logo />
+            <LogoMark />
             <span className="logo-text">Presently</span>
           </Link>
 
