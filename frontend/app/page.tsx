@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { ThemeToggle } from '@/components/ThemeToggle'
+import { LogoMark } from '@/components/Logo'
 
 export default function Home() {
   return (
@@ -11,7 +12,11 @@ export default function Home() {
           <ThemeToggle />
         </div>
         <div className="text-center">
-          <h1 className="text-5xl font-bold text-foreground mb-4">Presently</h1>
+          {/* The `logo` class gives the same lid-pop and shimmer hover as the nav */}
+          <h1 className="logo flex items-center justify-center gap-3 text-5xl font-bold mb-4">
+            <LogoMark className="h-12 w-12" />
+            <span className="logo-text">Presently</span>
+          </h1>
           <p className="text-xl text-muted-foreground mb-8">
             Share wishlists with family and friends. Never wonder what to buy again!
           </p>
