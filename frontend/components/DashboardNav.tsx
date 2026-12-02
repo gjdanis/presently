@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { CircleHelp, Gift, LogOut, MessageSquare, UserRound, Users } from 'lucide-react'
+import { CircleHelp, Gift, LogOut, ShoppingBag, MessageSquare, UserRound, Users } from 'lucide-react'
 import { ThemeToggle } from './ThemeToggle'
 import { HelpDialog } from './HelpDialog'
 import { FeedbackDialog } from './FeedbackDialog'
@@ -14,6 +14,7 @@ import { LogoMark } from './Logo'
 const TABS = [
   { href: '/dashboard/groups', label: 'Groups', icon: Users, isActive: (p: string) => p.startsWith('/dashboard/groups') },
   { href: '/dashboard/wishlists', label: 'Wishlist', icon: Gift, isActive: (p: string) => p.startsWith('/dashboard/wishlists') },
+  { href: '/dashboard/shopping', label: 'Shopping', icon: ShoppingBag, isActive: (p: string) => p.startsWith('/dashboard/shopping') },
 ]
 
 export function DashboardNav({ userName }: { userName: string }) {
@@ -129,7 +130,7 @@ export function DashboardNav({ userName }: { userName: string }) {
         aria-label="Main"
         className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
       >
-        <div className="grid grid-cols-2">
+        <div className="grid grid-cols-3">
           {TABS.map((tab) => {
             const active = tab.isActive(pathname)
             const Icon = tab.icon
