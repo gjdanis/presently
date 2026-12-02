@@ -82,6 +82,7 @@ CREATE TABLE IF NOT EXISTS purchases (
     purchased_by UUID NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
     group_id UUID NOT NULL REFERENCES groups(id) ON DELETE CASCADE,
     purchased_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    bought_at TIMESTAMPTZ,  -- Set by the claimer once bought; NULL = not yet. Never shown to the owner
     UNIQUE(item_id, group_id)  -- One claim per item per group
 );
 

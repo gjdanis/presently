@@ -1,7 +1,8 @@
 """Purchases service - business logic for purchase/claim management."""
 
 from common.logger import setup_logger
-from common.models import PurchaseResponse
+from common.models import PurchaseResponse, ShoppingListItem, ShoppingListResponse
+from common.s3_utils import s3_uri_to_presigned_url
 from repositories.groups_repository import GroupsRepository
 from repositories.purchases_repository import PurchasesRepository
 from repositories.wishlist_repository import WishlistRepository
@@ -93,3 +94,22 @@ class PurchasesService:
 
         if rows_deleted == 0:
             raise NotFoundError("Purchase record not found")
+
+    def get_shopping_list(self, user_id: str) -> ShoppingListResponse:
+        """Get everything the user has claimed. Only the claimer ever sees this."""
+        entries = self.purchases_repo.get_shopping_list(user_id)
+        return ShoppingListResponse(
+            items=[
+                ShoppingListItem(
+                    **entry.model_dump(exclude={"photo_url"}),
+                    photo_url=s3_uri_to_presigned_url(entry.photo_url) if entry.photo_url else None,
+                )
+                for entry in entries
+            ]
+        )
+
+    def set_bought(self, user_id: str, item_id: str, bought: bool) -> None:
+        """Check an item off (or back on) the user's shopping list."""
+        rows_updated = self.purchases_repo.set_bought(item_id, user_id, bought)
+        if rows_updated == 0:
+            raise NotFoundError("You haven't claimed this item")
