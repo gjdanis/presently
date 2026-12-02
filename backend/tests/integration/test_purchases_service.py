@@ -479,3 +479,130 @@ def test_can_unclaim_item_from_different_group_context(
         group_id=group2_id,
     )
     assert purchase.id is not None
+
+
+# ============================================================================
+# Shopping list
+# ============================================================================
+
+
+def _claim(service: PurchasesService, item: dict[str, Any]) -> None:
+    service.claim_item(user_id=item["buyer_id"], item_id=item["id"], group_id=item["group_id"])
+
+
+def _run(db: Any, sql: str, params: tuple[Any, ...]) -> None:
+    cursor = db.cursor()
+    cursor.execute(sql, params)
+    db.commit()
+    cursor.close()
+
+
+def test_shopping_list_contains_my_claims(
+    clean_db: Any, wishlist_item_for_purchase: dict[str, Any], purchases_service: PurchasesService
+):
+    """The claimer sees the item with owner, group and price details."""
+    item = wishlist_item_for_purchase
+    _claim(purchases_service, item)
+
+    result = purchases_service.get_shopping_list(item["buyer_id"])
+
+    assert len(result.items) == 1
+    entry = result.items[0]
+    assert str(entry.item_id) == item["id"]
+    assert str(entry.group_id) == item["group_id"]
+    assert str(entry.owner_id) == item["owner_id"]
+    assert entry.owner_name == "Test User"
+    assert entry.group_name == "Test Group"
+    assert entry.name == "Purchasable Item"
+    assert float(entry.price) == 99.99
+    assert entry.bought_at is None
+
+
+def test_shopping_list_is_empty_for_owner_and_non_claimers(
+    clean_db: Any, wishlist_item_for_purchase: dict[str, Any], purchases_service: PurchasesService
+):
+    """Privacy: the item owner never sees a claim on their item through the shopping list."""
+    item = wishlist_item_for_purchase
+    _claim(purchases_service, item)
+
+    assert purchases_service.get_shopping_list(item["owner_id"]).items == []
+
+
+def test_shopping_list_excludes_item_no_longer_shared_with_group(
+    clean_db: Any, wishlist_item_for_purchase: dict[str, Any], purchases_service: PurchasesService
+):
+    """If the owner stops sharing the item with the group, it drops off the list."""
+    item = wishlist_item_for_purchase
+    _claim(purchases_service, item)
+    _run(clean_db, "DELETE FROM item_group_assignments WHERE item_id = %s AND group_id = %s",
+         (item["id"], item["group_id"]))
+
+    assert purchases_service.get_shopping_list(item["buyer_id"]).items == []
+
+
+def test_shopping_list_excludes_groups_i_left(
+    clean_db: Any, wishlist_item_for_purchase: dict[str, Any], purchases_service: PurchasesService
+):
+    """If the claimer leaves the group, they no longer see that group's items."""
+    item = wishlist_item_for_purchase
+    _claim(purchases_service, item)
+    _run(clean_db, "DELETE FROM group_memberships WHERE user_id = %s AND group_id = %s",
+         (item["buyer_id"], item["group_id"]))
+
+    assert purchases_service.get_shopping_list(item["buyer_id"]).items == []
+
+
+def test_shopping_list_excludes_received_items(
+    clean_db: Any, wishlist_item_for_purchase: dict[str, Any], purchases_service: PurchasesService
+):
+    """Items the owner has marked as received drop off the list."""
+    item = wishlist_item_for_purchase
+    _claim(purchases_service, item)
+    _run(clean_db, "UPDATE wishlist_items SET received_at = NOW() WHERE id = %s", (item["id"],))
+
+    assert purchases_service.get_shopping_list(item["buyer_id"]).items == []
+
+
+def test_set_bought_and_unset(
+    clean_db: Any, wishlist_item_for_purchase: dict[str, Any], purchases_service: PurchasesService
+):
+    """The claimer can check an item off and back on; repeating 'bought' keeps the first time."""
+    item = wishlist_item_for_purchase
+    _claim(purchases_service, item)
+
+    purchases_service.set_bought(item["buyer_id"], item["id"], True)
+    first = purchases_service.get_shopping_list(item["buyer_id"]).items[0].bought_at
+    assert first is not None
+
+    purchases_service.set_bought(item["buyer_id"], item["id"], True)
+    assert purchases_service.get_shopping_list(item["buyer_id"]).items[0].bought_at == first
+
+    purchases_service.set_bought(item["buyer_id"], item["id"], False)
+    assert purchases_service.get_shopping_list(item["buyer_id"]).items[0].bought_at is None
+
+
+def test_set_bought_requires_my_claim(
+    clean_db: Any, wishlist_item_for_purchase: dict[str, Any], purchases_service: PurchasesService
+):
+    """Only the claimer can mark an item bought; the owner and unclaimed items get NotFound."""
+    item = wishlist_item_for_purchase
+
+    with pytest.raises(NotFoundError, match="haven't claimed"):
+        purchases_service.set_bought(item["buyer_id"], item["id"], True)
+
+    _claim(purchases_service, item)
+    with pytest.raises(NotFoundError, match="haven't claimed"):
+        purchases_service.set_bought(item["owner_id"], item["id"], True)
+
+
+def test_unclaim_removes_item_from_shopping_list(
+    clean_db: Any, wishlist_item_for_purchase: dict[str, Any], purchases_service: PurchasesService
+):
+    """Unclaiming takes the item (and its bought state) off the list."""
+    item = wishlist_item_for_purchase
+    _claim(purchases_service, item)
+    purchases_service.set_bought(item["buyer_id"], item["id"], True)
+
+    purchases_service.unclaim_item(item["buyer_id"], item["id"], item["group_id"])
+
+    assert purchases_service.get_shopping_list(item["buyer_id"]).items == []

@@ -221,6 +221,38 @@ class PurchaseResponse(BaseModel):
     purchased_at: datetime
 
 
+class ShoppingListItem(BaseModel):
+    """An item the current user has claimed, as shown on their shopping list.
+
+    Only ever returned to the user who claimed it.
+    """
+
+    item_id: UUID
+    group_id: UUID
+    group_name: str
+    owner_id: UUID
+    owner_name: str
+    name: str
+    description: str | None = None
+    url: str | None = None
+    price: Decimal | None = None
+    photo_url: str | None = None
+    purchased_at: datetime
+    bought_at: datetime | None = None
+
+
+class ShoppingListResponse(BaseModel):
+    """The current user's shopping list."""
+
+    items: list[ShoppingListItem]
+
+
+class PurchaseBoughtUpdate(BaseModel):
+    """Mark a claimed item as bought (or not bought)."""
+
+    bought: bool
+
+
 # ============================================================================
 # Invitation Models
 # ============================================================================

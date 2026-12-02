@@ -2,7 +2,13 @@
 
 from uuid import UUID
 
-from common.models import AuthenticatedUser, PurchaseCreate, PurchaseResponse
+from common.models import (
+    AuthenticatedUser,
+    PurchaseBoughtUpdate,
+    PurchaseCreate,
+    PurchaseResponse,
+    ShoppingListResponse,
+)
 from dependencies.auth import get_current_user
 from fastapi import APIRouter, Depends, HTTPException, status
 from services.groups_service import BadRequestError, ForbiddenError, NotFoundError
@@ -14,6 +20,29 @@ router = APIRouter()
 def get_purchases_service() -> PurchasesService:
     """Dependency to get purchases service instance."""
     return PurchasesService()
+
+
+@router.get("/mine", response_model=ShoppingListResponse)
+async def get_shopping_list(
+    current_user: AuthenticatedUser = Depends(get_current_user),
+    service: PurchasesService = Depends(get_purchases_service),
+) -> ShoppingListResponse:
+    """Get the current user's shopping list (everything they've claimed)."""
+    return service.get_shopping_list(str(current_user.sub))
+
+
+@router.put("/{item_id}/bought", status_code=status.HTTP_204_NO_CONTENT)
+async def set_bought(
+    item_id: UUID,
+    update: PurchaseBoughtUpdate,
+    current_user: AuthenticatedUser = Depends(get_current_user),
+    service: PurchasesService = Depends(get_purchases_service),
+) -> None:
+    """Mark one of the current user's claimed items as bought or not bought."""
+    try:
+        service.set_bought(str(current_user.sub), str(item_id), update.bought)
+    except NotFoundError as e:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e)) from e
 
 
 @router.post("", status_code=status.HTTP_201_CREATED, response_model=PurchaseResponse)
