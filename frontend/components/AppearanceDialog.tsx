@@ -1,7 +1,17 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
-import { SKINS, SKIN_DETAILS, applySkin, getCurrentSkin, type Skin } from '@/lib/skins'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Monitor, Moon, Sun } from 'lucide-react'
+import {
+  SKINS,
+  SKIN_DETAILS,
+  applySkin,
+  applyThemeMode,
+  getCurrentSkin,
+  getThemeMode,
+  type Skin,
+  type ThemeMode,
+} from '@/lib/skins'
 
 type AppearanceDialogProps = {
   isOpen: boolean
@@ -16,17 +26,26 @@ const PREVIEW_FONT: Record<Skin, string> = {
   fireside: 'var(--font-young-serif)',
 }
 
+const MODES: { mode: ThemeMode; label: string; icon: typeof Sun }[] = [
+  { mode: 'light', label: 'Light', icon: Sun },
+  { mode: 'dark', label: 'Dark', icon: Moon },
+  { mode: 'system', label: 'System', icon: Monitor },
+]
+
 /**
- * Lets the user pick a skin. The choice applies immediately and is remembered
- * in this browser (localStorage), like the light/dark toggle.
+ * Light/dark mode and skin in one place. Choices apply immediately and are
+ * remembered in this browser (localStorage).
  */
 export function AppearanceDialog({ isOpen, onClose }: AppearanceDialogProps) {
   const [selected, setSelected] = useState<Skin>('classic')
+  const [mode, setMode] = useState<ThemeMode>('system')
   const closeButtonRef = useRef<HTMLButtonElement>(null)
 
-  useEffect(() => {
+  // Load the current choices before the dialog paints, so it never flashes the defaults
+  useLayoutEffect(() => {
     if (isOpen) {
       setSelected(getCurrentSkin())
+      setMode(getThemeMode())
       closeButtonRef.current?.focus()
     }
   }, [isOpen])
@@ -45,6 +64,11 @@ export function AppearanceDialog({ isOpen, onClose }: AppearanceDialogProps) {
   function choose(skin: Skin) {
     setSelected(skin)
     applySkin(skin)
+  }
+
+  function chooseMode(next: ThemeMode) {
+    setMode(next)
+    applyThemeMode(next)
   }
 
   return (
@@ -78,8 +102,34 @@ export function AppearanceDialog({ isOpen, onClose }: AppearanceDialogProps) {
             </button>
           </div>
 
+          {/* Mode */}
+          <div className="px-6 pt-5">
+            <h3 className="text-sm font-medium text-muted-foreground mb-2">Mode</h3>
+            <div role="radiogroup" aria-label="Mode" className="grid grid-cols-3 gap-1 rounded-lg bg-muted p-1">
+              {MODES.map(({ mode: option, label, icon: Icon }) => {
+                const isSelected = option === mode
+                return (
+                  <button
+                    key={option}
+                    type="button"
+                    role="radio"
+                    aria-checked={isSelected}
+                    onClick={() => chooseMode(option)}
+                    className={`flex items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                      isSelected ? 'bg-card text-foreground shadow' : 'text-muted-foreground hover:text-foreground'
+                    }`}
+                  >
+                    <Icon className="h-4 w-4" />
+                    {label}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+
           {/* Skins */}
-          <div role="radiogroup" aria-label="Skin" className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-6">
+          <h3 className="px-6 pt-5 text-sm font-medium text-muted-foreground">Skin</h3>
+          <div role="radiogroup" aria-label="Skin" className="grid grid-cols-1 sm:grid-cols-2 gap-3 px-6 pt-2 pb-6">
             {SKINS.map((skin) => {
               const details = SKIN_DETAILS[skin]
               const isSelected = skin === selected

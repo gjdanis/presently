@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { CircleHelp, Gift, LogOut, MessageSquare, Palette, ShoppingBag, Sparkles, UserRound, Users } from 'lucide-react'
-import { ThemeToggle } from './ThemeToggle'
 import { HelpDialog } from './HelpDialog'
 import { FeedbackDialog } from './FeedbackDialog'
 import { EditProfileModal } from './EditProfileModal'
@@ -110,12 +109,11 @@ export function DashboardNav({ userName }: { userName: string }) {
               onClick={() => setShowAppearance(true)}
               data-tour="appearance"
               className="rounded-lg p-2 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-              aria-label="Change look"
-              title="Change look"
+              aria-label="Appearance"
+              title="Appearance"
             >
               <Palette className="h-5 w-5" />
             </button>
-            <ThemeToggle />
 
             {/* Account menu */}
             <div className="relative" ref={menuRef}>

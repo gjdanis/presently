@@ -19,9 +19,9 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     id: '2026-12-skins',
     title: 'Pick your look',
-    description: 'Choose Classic, Ribbon, Sorbet or Fireside. Each works in light and dark mode.',
+    description: 'Choose Classic, Ribbon, Sorbet or Fireside, and switch between light and dark mode, all in one place.',
     tourTarget: 'appearance',
-    tourCaption: 'Tap here to pick a look: Classic, Ribbon, Sorbet or Fireside.',
+    tourCaption: 'Tap here to pick a look (Classic, Ribbon, Sorbet or Fireside) and switch light or dark mode.',
   },
   {
     id: '2026-12-shopping-list',
