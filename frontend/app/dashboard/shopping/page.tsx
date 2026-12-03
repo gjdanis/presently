@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { useAuth } from '@/lib/contexts/AuthContext'
 import { DashboardNav } from '@/components/DashboardNav'
+import { ConfirmModal } from '@/components/ConfirmModal'
 import { useToast } from '@/components/Toast'
 import { api } from '@/lib/api'
 import type { ShoppingListItem } from '@/lib/types'
@@ -36,6 +37,9 @@ export default function ShoppingListPage() {
   const [loading, setLoading] = useState(true)
   const [loadFailed, setLoadFailed] = useState(false)
   const [hideBought, setHideBought] = useState(false)
+  // The item waiting for the user to confirm unclaiming it
+  const [unclaimTarget, setUnclaimTarget] = useState<ShoppingListItem | null>(null)
+  const [unclaiming, setUnclaiming] = useState(false)
 
   // Read the saved preference after mount (localStorage isn't available during server rendering)
   useEffect(() => {
@@ -102,6 +106,37 @@ export default function ShoppingListPage() {
       setBoughtAt(item.bought_at ?? null)
       toast("Couldn't save that. Try again.", { tone: 'error' })
     }
+  }
+
+  // Unclaim after confirmation. Uses the same endpoint as the group page's unclaim.
+  async function confirmUnclaim() {
+    const item = unclaimTarget
+    if (!item) return
+    setUnclaiming(true)
+    try {
+      await api.unclaimItem(item.item_id, item.group_id)
+      setItems((prev) => prev.filter((i) => i.item_id !== item.item_id))
+      toast(`Unclaimed "${item.name}"`, { action: { label: 'Undo', onClick: () => reclaim(item) } })
+    } catch (error) {
+      if (process.env.NODE_ENV === 'development') console.error('Error unclaiming item:', error)
+      toast("Couldn't unclaim that. Try again.", { tone: 'error' })
+    } finally {
+      setUnclaiming(false)
+      setUnclaimTarget(null)
+    }
+  }
+
+  // Undo an unclaim: claim it again in the same group, and restore its Bought tick
+  async function reclaim(item: ShoppingListItem) {
+    try {
+      await api.claimItem({ item_id: item.item_id, group_id: item.group_id })
+      if (item.bought_at) await api.setBought(item.item_id, true)
+    } catch (error) {
+      if (process.env.NODE_ENV === 'development') console.error('Error reclaiming item:', error)
+      toast("Couldn't claim it again. Someone else may have claimed it.", { tone: 'error' })
+    }
+    // Reload either way so the list matches the server
+    await loadShoppingList()
   }
 
   if (isLoading || loading) {
@@ -251,8 +286,7 @@ export default function ShoppingListPage() {
                               >
                                 {item.name}
                               </span>
-                              {(item.price || item.url) && (
-                                <div className="mt-1 flex items-center gap-4 sm:mt-0 sm:shrink-0">
+                              <div className="mt-1 flex items-center gap-4 sm:mt-0 sm:shrink-0">
                                   {item.price ? (
                                     <span className={`tabular-nums ${bought ? 'text-muted-foreground' : 'font-semibold'}`}>
                                       {formatMoney(priceOf(item))}
@@ -271,8 +305,15 @@ export default function ShoppingListPage() {
                                       </svg>
                                     </a>
                                   )}
+                                  <button
+                                    type="button"
+                                    onClick={() => setUnclaimTarget(item)}
+                                    aria-label={`Unclaim ${item.name}`}
+                                    className="text-sm text-muted-foreground hover:text-destructive"
+                                  >
+                                    Unclaim
+                                  </button>
                                 </div>
-                              )}
                             </div>
                           </li>
                         )
@@ -286,6 +327,21 @@ export default function ShoppingListPage() {
           )}
         </div>
       </main>
+
+      <ConfirmModal
+        isOpen={!!unclaimTarget}
+        onClose={() => setUnclaimTarget(null)}
+        onConfirm={confirmUnclaim}
+        title="Unclaim item"
+        message={
+          unclaimTarget
+            ? `"${unclaimTarget.name}" will come off your list, and others in ${unclaimTarget.group_name} will be able to claim it.`
+            : ''
+        }
+        confirmLabel="Unclaim"
+        variant="danger"
+        loading={unclaiming}
+      />
     </div>
   )
 }
