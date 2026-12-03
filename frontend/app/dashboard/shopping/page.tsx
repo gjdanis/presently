@@ -17,6 +17,13 @@ function priceOf(item: ShoppingListItem) {
   return item.price ? Number(item.price) : 0
 }
 
+function sumPrices(items: ShoppingListItem[]) {
+  return items.reduce((sum, item) => sum + priceOf(item), 0)
+}
+
+// Remembered per browser, like the group page's other view preferences
+const HIDE_BOUGHT_KEY = 'presently_shopping_hide_bought'
+
 /**
  * Everything the current user has claimed, grouped by the person it's for.
  * Only the claimer ever sees this page's data (the API returns only their own claims).
@@ -28,6 +35,25 @@ export default function ShoppingListPage() {
   const [items, setItems] = useState<ShoppingListItem[]>([])
   const [loading, setLoading] = useState(true)
   const [loadFailed, setLoadFailed] = useState(false)
+  const [hideBought, setHideBought] = useState(false)
+
+  // Read the saved preference after mount (localStorage isn't available during server rendering)
+  useEffect(() => {
+    try {
+      setHideBought(localStorage.getItem(HIDE_BOUGHT_KEY) === 'true')
+    } catch {
+      // Storage unavailable: default to showing everything
+    }
+  }, [])
+
+  function changeHideBought(hide: boolean) {
+    setHideBought(hide)
+    try {
+      localStorage.setItem(HIDE_BOUGHT_KEY, String(hide))
+    } catch {
+      // Storage unavailable: the choice still applies for this visit
+    }
+  }
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
@@ -61,6 +87,14 @@ export default function ShoppingListPage() {
 
     // Optimistic update, reverted if the save fails
     setBoughtAt(bought ? new Date().toISOString() : null)
+
+    // With bought items hidden, the item vanishes, so offer a way back
+    if (bought && hideBought) {
+      toast(`Bought "${item.name}"`, {
+        action: { label: 'Undo', onClick: () => toggleBought({ ...item, bought_at: new Date().toISOString() }) },
+      })
+    }
+
     try {
       await api.setBought(item.item_id, bought)
     } catch (error) {
@@ -101,7 +135,9 @@ export default function ShoppingListPage() {
     entry.items.push(item)
     byOwner.set(item.owner_id, entry)
   }
-  const total = items.reduce((sum, item) => sum + priceOf(item), 0)
+  // Totals keep one meaning regardless of the switch: what's left to buy, and what's been bought
+  const leftToBuy = sumPrices(items.filter((i) => !i.bought_at))
+  const boughtTotal = sumPrices(items.filter((i) => i.bought_at))
 
   return (
     <div className="min-h-screen bg-background">
@@ -109,14 +145,44 @@ export default function ShoppingListPage() {
 
       <main className="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8">
         <div className="px-4 py-6 sm:px-0">
-          <div className="flex justify-between items-baseline gap-4 mb-6">
+          {/* On phones the totals sit under the title; side by side from sm up */}
+          <div className="flex flex-col gap-1 mb-4 sm:flex-row sm:justify-between sm:items-baseline sm:gap-4">
             <h1 className="text-3xl font-bold">Shopping List</h1>
             {items.length > 0 && (
-              <span className="text-muted-foreground">
-                Total <span className="font-semibold text-foreground tabular-nums">{formatMoney(total)}</span>
-              </span>
+              <div className="sm:text-right">
+                <p className="text-muted-foreground">
+                  <span className="font-semibold text-foreground tabular-nums">{formatMoney(leftToBuy)}</span> left to buy
+                </p>
+                {boughtTotal > 0 && (
+                  <p className="text-sm text-muted-foreground tabular-nums">{formatMoney(boughtTotal)} bought</p>
+                )}
+              </div>
             )}
           </div>
+
+          {items.length > 0 && !loadFailed && (
+            <div className="flex justify-end mb-4">
+              <label className="flex items-center gap-3 text-sm text-muted-foreground cursor-pointer">
+                <span>Hide bought</span>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={hideBought}
+                  aria-label="Hide bought"
+                  onClick={() => changeHideBought(!hideBought)}
+                  className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 ${
+                    hideBought ? 'bg-primary' : 'bg-muted'
+                  }`}
+                >
+                  <span
+                    className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                      hideBought ? 'translate-x-6' : 'translate-x-1'
+                    }`}
+                  />
+                </button>
+              </label>
+            </div>
+          )}
 
           {loadFailed ? (
             <div className="bg-card rounded-lg shadow p-8 text-center border border-border">
@@ -144,18 +210,28 @@ export default function ShoppingListPage() {
           ) : (
             <div className="space-y-6">
               {Array.from(byOwner.entries()).map(([ownerId, { name, items: ownerItems }]) => {
-                const boughtCount = ownerItems.filter((i) => i.bought_at).length
-                const subtotal = ownerItems.reduce((sum, i) => sum + priceOf(i), 0)
+                const toBuy = ownerItems.filter((i) => !i.bought_at)
+                const boughtItems = ownerItems.filter((i) => i.bought_at)
+                const allBought = toBuy.length === 0
+                // Still-to-buy first, bought at the bottom; or only still-to-buy when hiding
+                const visibleItems = hideBought ? toBuy : [...toBuy, ...boughtItems]
                 return (
                   <section key={ownerId} className="bg-card rounded-lg shadow border border-border">
-                    <div className="flex justify-between items-baseline gap-4 px-4 pt-5 pb-3 sm:px-6">
+                    <div
+                      className={`flex justify-between items-baseline gap-4 px-4 pt-5 sm:px-6 ${
+                        visibleItems.length > 0 ? 'pb-3' : 'pb-5'
+                      }`}
+                    >
                       <h2 className="text-xl font-semibold">{name}</h2>
                       <span className="text-sm text-muted-foreground tabular-nums">
-                        {boughtCount}/{ownerItems.length} bought · {formatMoney(subtotal)}
+                        {allBought
+                          ? 'All bought'
+                          : `${boughtItems.length}/${ownerItems.length} bought · ${formatMoney(sumPrices(toBuy))} left`}
                       </span>
                     </div>
+                    {visibleItems.length > 0 && (
                     <ul className="divide-y divide-border">
-                      {ownerItems.map((item) => {
+                      {visibleItems.map((item) => {
                         const bought = !!item.bought_at
                         return (
                           <li key={item.item_id} className="flex items-start gap-4 px-4 py-3 sm:px-6">
@@ -202,6 +278,7 @@ export default function ShoppingListPage() {
                         )
                       })}
                     </ul>
+                    )}
                   </section>
                 )
               })}
