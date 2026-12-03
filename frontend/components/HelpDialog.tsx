@@ -79,6 +79,10 @@ export function HelpDialog({ isOpen, onClose }: HelpDialogProps) {
                   <span className="text-primary mt-0.5">•</span>
                   <span><strong className="text-foreground">Claim items</strong> to secretly mark them as purchased - owners won't see who claimed them</span>
                 </li>
+                <li className="flex items-start gap-2.5">
+                  <span className="text-primary mt-0.5">•</span>
+                  <span><strong className="text-foreground">Shopping</strong> lists everything you&apos;ve claimed - check items off as you buy them</span>
+                </li>
               </ul>
             </div>
           </div>

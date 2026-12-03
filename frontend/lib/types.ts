@@ -105,6 +105,22 @@ export interface Purchase {
   purchased_at: string;
 }
 
+// An item the current user has claimed. Only ever returned to the claimer.
+export interface ShoppingListItem {
+  item_id: string;
+  group_id: string;
+  group_name: string;
+  owner_id: string;
+  owner_name: string;
+  name: string;
+  description?: string;
+  url?: string;
+  price?: number | string;
+  photo_url?: string;
+  purchased_at: string;
+  bought_at?: string | null;
+}
+
 export interface PurchaseCreate {
   item_id: string;
   group_id: string;

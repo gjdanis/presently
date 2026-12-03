@@ -13,6 +13,7 @@ import type {
   WishlistReorderItem,
   Purchase,
   PurchaseCreate,
+  ShoppingListItem,
   Invitation,
   InvitationCreate,
   InvitationResponse,
@@ -169,6 +170,15 @@ class ApiClient {
 
   async unclaimItem(itemId: string, groupId: string): Promise<void> {
     await this.client.delete(`/purchases/${itemId}/${groupId}`);
+  }
+
+  async getShoppingList(): Promise<{ items: ShoppingListItem[] }> {
+    const response = await this.client.get<{ items: ShoppingListItem[] }>('/purchases/mine');
+    return response.data;
+  }
+
+  async setBought(itemId: string, bought: boolean): Promise<void> {
+    await this.client.put(`/purchases/${itemId}/bought`, { bought });
   }
 
   // Invitation endpoints
