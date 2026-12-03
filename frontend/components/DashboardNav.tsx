@@ -3,11 +3,12 @@
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { CircleHelp, Gift, LogOut, ShoppingBag, MessageSquare, UserRound, Users } from 'lucide-react'
+import { CircleHelp, Gift, LogOut, MessageSquare, Palette, ShoppingBag, UserRound, Users } from 'lucide-react'
 import { ThemeToggle } from './ThemeToggle'
 import { HelpDialog } from './HelpDialog'
 import { FeedbackDialog } from './FeedbackDialog'
 import { EditProfileModal } from './EditProfileModal'
+import { AppearanceDialog } from './AppearanceDialog'
 import { useAuth } from '@/lib/contexts/AuthContext'
 import { LogoMark } from './Logo'
 
@@ -24,6 +25,7 @@ export function DashboardNav({ userName }: { userName: string }) {
   const [showHelp, setShowHelp] = useState(false)
   const [showFeedback, setShowFeedback] = useState(false)
   const [showEditProfile, setShowEditProfile] = useState(false)
+  const [showAppearance, setShowAppearance] = useState(false)
   const [currentName, setCurrentName] = useState(userName)
   const menuRef = useRef<HTMLDivElement>(null)
 
@@ -54,7 +56,7 @@ export function DashboardNav({ userName }: { userName: string }) {
 
   return (
     <>
-      <nav className="sticky top-0 z-50 border-b border-border bg-card/90 backdrop-blur">
+      <nav className="app-nav sticky top-0 z-50 border-b border-border bg-card/90 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-7xl items-center gap-6 px-4 sm:px-6 lg:px-8">
           <Link href="/dashboard" className="logo flex items-center gap-2 rounded-md font-display text-xl font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
             <LogoMark />
@@ -111,6 +113,9 @@ export function DashboardNav({ userName }: { userName: string }) {
                   <button role="menuitem" className={menuItemClass} onClick={() => { setMenuOpen(false); setShowEditProfile(true) }}>
                     <UserRound className="h-4 w-4 text-muted-foreground" /> Edit profile
                   </button>
+                  <button role="menuitem" className={menuItemClass} onClick={() => { setMenuOpen(false); setShowAppearance(true) }}>
+                    <Palette className="h-4 w-4 text-muted-foreground" /> Appearance
+                  </button>
                   <button role="menuitem" className={menuItemClass} onClick={() => { setMenuOpen(false); setShowFeedback(true) }}>
                     <MessageSquare className="h-4 w-4 text-muted-foreground" /> Give feedback
                   </button>
@@ -153,6 +158,7 @@ export function DashboardNav({ userName }: { userName: string }) {
 
       <HelpDialog isOpen={showHelp} onClose={() => setShowHelp(false)} />
       <FeedbackDialog isOpen={showFeedback} onClose={() => setShowFeedback(false)} />
+      <AppearanceDialog isOpen={showAppearance} onClose={() => setShowAppearance(false)} />
       <EditProfileModal
         isOpen={showEditProfile}
         onClose={() => setShowEditProfile(false)}

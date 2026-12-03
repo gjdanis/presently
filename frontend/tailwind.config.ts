@@ -56,6 +56,10 @@ const config: Config = {
       boxShadow: {
         card: "var(--shadow-card)",
         "card-hover": "var(--shadow-card-hover)",
+        // The plain `shadow` and `shadow-lg` used across the pages follow the skin too.
+        // Classic's values are identical to Tailwind's defaults.
+        DEFAULT: "var(--shadow-card)",
+        lg: "var(--shadow-card-hover)",
       },
       transitionTimingFunction: {
         skin: "var(--ease-skin)",
