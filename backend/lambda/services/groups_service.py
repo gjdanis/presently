@@ -6,6 +6,7 @@ from common.models import (
     GroupDetailResponse,
     GroupInfo,
     GroupMemberResponse,
+    GroupMemberSummary,
     GroupResponse,
     WishlistItemInGroup,
     WishlistUserGroup,
@@ -57,6 +58,7 @@ class GroupsService:
                 description=g.description,
                 role=g.role,
                 member_count=g.member_count,
+                members=[GroupMemberSummary(user_id=m.user_id, name=m.name) for m in g.members],
                 created_at=g.created_at,
                 updated_at=g.updated_at,
             )

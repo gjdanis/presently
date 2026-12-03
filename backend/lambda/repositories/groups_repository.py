@@ -24,11 +24,19 @@ class GroupEntity(BaseModel):
         from_attributes = True
 
 
+class GroupMemberSummaryEntity(BaseModel):
+    """A member's id and name, for the groups list."""
+
+    user_id: UUID
+    name: str
+
+
 class GroupWithMembership(GroupEntity):
     """Group with user's membership info."""
 
     role: str
     member_count: int
+    members: list[GroupMemberSummaryEntity] = []
 
 
 class GroupMemberEntity(BaseModel):
@@ -86,10 +94,17 @@ class GroupsRepository:
         """Get all groups for a user with membership info."""
         query = """
             SELECT g.id, g.name, g.description, gm.role, g.created_at, g.updated_at,
-                   COUNT(DISTINCT gm2.user_id) as member_count
+                   COUNT(DISTINCT gm2.user_id) as member_count,
+                   COALESCE(
+                       json_agg(json_build_object('user_id', member.id, 'name', member.name)
+                                ORDER BY gm2.joined_at, member.name)
+                           FILTER (WHERE member.id IS NOT NULL),
+                       '[]'
+                   ) AS members
             FROM groups g
             JOIN group_memberships gm ON g.id = gm.group_id
             LEFT JOIN group_memberships gm2 ON g.id = gm2.group_id
+            LEFT JOIN profiles member ON member.id = gm2.user_id
             WHERE gm.user_id = %s
             GROUP BY g.id, g.name, g.description, gm.role, g.created_at, g.updated_at
             ORDER BY g.created_at DESC
