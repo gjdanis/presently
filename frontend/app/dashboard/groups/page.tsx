@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { DashboardNav } from '@/components/DashboardNav'
+import { MemberAvatars } from '@/components/MemberAvatars'
 import { api } from '@/lib/api'
 import type { Group } from '@/lib/types'
 
@@ -116,9 +117,7 @@ export default function GroupsPage() {
                       {group.description}
                     </p>
                   )}
-                  <p className="text-xs text-muted-foreground">
-                    {group.member_count} {group.member_count === 1 ? 'member' : 'members'}
-                  </p>
+                  <MemberAvatars members={group.members} count={group.member_count} />
                 </Link>
               ))}
             </div>
