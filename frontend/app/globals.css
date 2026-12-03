@@ -11,7 +11,8 @@
  * To add a skin:
  *   1. Add a [data-skin="name"] block (light) and a [data-skin="name"].dark block
  *      below the Classic blocks, defining every token Classic defines.
- *   2. Add the name to SKINS in lib/skins.ts.
+ *   2. Add the name and its picker details to SKINS in lib/skins.ts.
+ *   3. Load any new fonts in app/layout.tsx (preload: false) and add touches below if wanted.
  *
  * Components must only use these tokens (through Tailwind classes such as
  * bg-primary, shadow-card, font-display), never raw colors.
@@ -73,6 +74,171 @@
     --border: 217.2 32.6% 17.5%;
     --input: 217.2 32.6% 17.5%;
     --ring: 224.3 76.3% 48%;
+  }
+
+  /* Ribbon: crisp and festive. Cherry and pine. */
+  [data-skin="ribbon"] {
+    --background: 225.0 28.6% 97.3%;
+    --foreground: 222.0 16.1% 12.2%;
+    --card: 0.0 0.0% 100.0%;
+    --card-foreground: 222.0 16.1% 12.2%;
+    --popover: 0.0 0.0% 100.0%;
+    --popover-foreground: 222.0 16.1% 12.2%;
+    --primary: 350.0 68.5% 49.8%;
+    --primary-foreground: 0.0 0.0% 100.0%;
+    --secondary: 214.3 25.9% 94.7%;
+    --secondary-foreground: 222.0 16.1% 12.2%;
+    --muted: 214.3 25.9% 94.7%;
+    --muted-foreground: 220.0 10.3% 39.8%;
+    --accent: 214.3 25.9% 94.7%;
+    --accent-foreground: 222.0 16.1% 12.2%;
+    --success: 153.3 64.3% 32.9%;
+    --success-foreground: 0.0 0.0% 100.0%;
+    --border: 216.0 20.8% 90.6%;
+    --input: 216.0 20.8% 90.6%;
+    --ring: 350.0 68.5% 49.8%;
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 210 40% 98%;
+    --radius: 0.625rem;
+    --font-body: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
+    --font-display: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
+    --shadow-card: 0 1px 2px rgb(20 24 32 / 0.06), 0 4px 14px rgb(20 24 32 / 0.06);
+    --shadow-card-hover: 0 2px 4px rgb(20 24 32 / 0.08), 0 14px 30px rgb(20 24 32 / 0.12);
+  }
+  [data-skin="ribbon"].dark {
+    --background: 160.0 16.7% 7.1%;
+    --foreground: 135.0 13.3% 94.1%;
+    --card: 160.0 16.4% 10.8%;
+    --card-foreground: 135.0 13.3% 94.1%;
+    --popover: 160.0 16.4% 10.8%;
+    --popover-foreground: 135.0 13.3% 94.1%;
+    --primary: 353.0 100.0% 66.5%;
+    --primary-foreground: 347.1 70.0% 7.8%;
+    --secondary: 158.2 15.1% 14.3%;
+    --secondary-foreground: 135.0 13.3% 94.1%;
+    --muted: 158.2 15.1% 14.3%;
+    --muted-foreground: 154.3 7.4% 63.1%;
+    --accent: 158.2 15.1% 14.3%;
+    --accent-foreground: 135.0 13.3% 94.1%;
+    --success: 154.1 60.0% 56.9%;
+    --success-foreground: 166.2 68.4% 7.5%;
+    --border: 160.0 12.5% 18.8%;
+    --input: 160.0 12.5% 18.8%;
+    --ring: 353.0 100.0% 66.5%;
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 210 40% 98%;
+    --shadow-card: 0 1px 0 rgb(255 255 255 / 0.03), 0 8px 22px rgb(0 0 0 / 0.35);
+    --shadow-card-hover: 0 1px 0 rgb(255 255 255 / 0.05), 0 16px 36px rgb(0 0 0 / 0.5);
+  }
+
+  /* Sorbet: soft pastels, rounder corners. */
+  [data-skin="sorbet"] {
+    --background: 16.4 100.0% 97.8%;
+    --foreground: 271.3 22.3% 20.2%;
+    --card: 0.0 0.0% 100.0%;
+    --card-foreground: 271.3 22.3% 20.2%;
+    --popover: 0.0 0.0% 100.0%;
+    --popover-foreground: 271.3 22.3% 20.2%;
+    --primary: 345.5 75.9% 62.5%;
+    --primary-foreground: 0.0 0.0% 100.0%;
+    --secondary: 294.5 40.7% 94.7%;
+    --secondary-foreground: 271.3 22.3% 20.2%;
+    --muted: 294.5 40.7% 94.7%;
+    --muted-foreground: 272.3 10.7% 47.5%;
+    --accent: 294.5 40.7% 94.7%;
+    --accent-foreground: 271.3 22.3% 20.2%;
+    --success: 164.2 57.8% 43.7%;
+    --success-foreground: 0.0 0.0% 100.0%;
+    --border: 305.0 27.3% 91.4%;
+    --input: 305.0 27.3% 91.4%;
+    --ring: 345.5 75.9% 62.5%;
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 210 40% 98%;
+    --radius: 1rem;
+    --font-body: var(--font-nunito), ui-sans-serif, system-ui, sans-serif;
+    --font-display: var(--font-fredoka), ui-sans-serif, system-ui, sans-serif;
+    --shadow-card: 0 10px 30px -14px rgb(130 80 150 / 0.28);
+    --shadow-card-hover: 0 18px 40px -14px rgb(130 80 150 / 0.4);
+  }
+  [data-skin="sorbet"].dark {
+    --background: 264.0 26.3% 11.2%;
+    --foreground: 282.0 41.7% 95.3%;
+    --card: 265.3 24.7% 15.1%;
+    --card-foreground: 282.0 41.7% 95.3%;
+    --popover: 265.3 24.7% 15.1%;
+    --popover-foreground: 282.0 41.7% 95.3%;
+    --primary: 347.1 100.0% 75.3%;
+    --primary-foreground: 340.7 50.0% 11.0%;
+    --secondary: 268.4 20.0% 18.6%;
+    --secondary-foreground: 282.0 41.7% 95.3%;
+    --muted: 268.4 20.0% 18.6%;
+    --muted-foreground: 271.1 18.9% 72.0%;
+    --accent: 268.4 20.0% 18.6%;
+    --accent-foreground: 282.0 41.7% 95.3%;
+    --success: 162.4 58.6% 61.2%;
+    --success-foreground: 164.5 58.5% 10.4%;
+    --border: 268.6 17.9% 22.9%;
+    --input: 268.6 17.9% 22.9%;
+    --ring: 347.1 100.0% 75.3%;
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 210 40% 98%;
+    --shadow-card: 0 10px 30px -14px rgb(0 0 0 / 0.6);
+    --shadow-card-hover: 0 18px 40px -14px rgb(0 0 0 / 0.7);
+  }
+
+  /* Fireside: plum and candlelight amber, a friendly serif. */
+  [data-skin="fireside"] {
+    --background: 291.4 33.3% 95.9%;
+    --foreground: 280.7 37.8% 14.5%;
+    --card: 0.0 0.0% 100.0%;
+    --card-foreground: 280.7 37.8% 14.5%;
+    --popover: 0.0 0.0% 100.0%;
+    --popover-foreground: 280.7 37.8% 14.5%;
+    --primary: 287.5 51.1% 36.9%;
+    --primary-foreground: 0.0 0.0% 100.0%;
+    --secondary: 290.0 33.3% 92.9%;
+    --secondary-foreground: 280.7 37.8% 14.5%;
+    --muted: 290.0 33.3% 92.9%;
+    --muted-foreground: 284.4 13.0% 40.6%;
+    --accent: 290.0 33.3% 92.9%;
+    --accent-foreground: 280.7 37.8% 14.5%;
+    --success: 168.9 56.3% 37.6%;
+    --success-foreground: 0.0 0.0% 100.0%;
+    --border: 289.4 27.9% 88.0%;
+    --input: 289.4 27.9% 88.0%;
+    --ring: 287.5 51.1% 36.9%;
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 210 40% 98%;
+    --radius: 0.75rem;
+    --font-body: var(--font-instrument-sans), ui-sans-serif, system-ui, sans-serif;
+    --font-display: var(--font-young-serif), Georgia, serif;
+    --shadow-card: 0 1px 2px rgb(42 23 51 / 0.06), 0 8px 20px -8px rgb(42 23 51 / 0.16);
+    --shadow-card-hover: 0 2px 4px rgb(42 23 51 / 0.08), 0 18px 34px -10px rgb(42 23 51 / 0.26);
+  }
+  [data-skin="fireside"].dark {
+    --background: 276.0 30.6% 9.6%;
+    --foreground: 31.4 56.8% 92.7%;
+    --card: 276.0 28.6% 13.7%;
+    --card-foreground: 31.4 56.8% 92.7%;
+    --popover: 276.0 28.6% 13.7%;
+    --popover-foreground: 31.4 56.8% 92.7%;
+    --primary: 35.9 100.0% 63.9%;
+    --primary-foreground: 31.4 100.0% 8.2%;
+    --secondary: 275.5 24.4% 17.6%;
+    --secondary-foreground: 31.4 56.8% 92.7%;
+    --muted: 275.5 24.4% 17.6%;
+    --muted-foreground: 300.0 11.1% 71.8%;
+    --accent: 275.5 24.4% 17.6%;
+    --accent-foreground: 31.4 56.8% 92.7%;
+    --success: 164.1 43.6% 69.4%;
+    --success-foreground: 167.1 58.3% 9.4%;
+    --border: 276.0 22.5% 21.8%;
+    --input: 276.0 22.5% 21.8%;
+    --ring: 35.9 100.0% 63.9%;
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 210 40% 98%;
+    --shadow-card: 0 10px 28px -10px rgb(0 0 0 / 0.6);
+    --shadow-card-hover: 0 18px 40px -12px rgb(0 0 0 / 0.75);
   }
 }
 
@@ -140,6 +306,63 @@
 }
 
 /*
+ * Headings use the skin's display font. For Classic that is Inter, so nothing changes.
+ */
+@layer base {
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+  }
+  /* Young Serif only comes in one weight; avoid a smeared faux-bold */
+  [data-skin="fireside"] :is(h1, h2, h3) {
+    font-weight: 400;
+  }
+}
+
+/*
+ * Per-skin touches. Each hooks onto a stable class:
+ *   .app-nav                        the dashboard nav bar (DashboardNav)
+ *   .min-h-screen.bg-background     the full-page wrapper every page uses
+ */
+[data-skin="ribbon"] .app-nav::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -3px 0;
+  height: 3px;
+  background: linear-gradient(90deg, #d62845 0 40%, #e9a93b 40% 60%, #1e6b57 60%);
+  pointer-events: none;
+}
+[data-skin="ribbon"].dark .app-nav::after {
+  background: linear-gradient(90deg, #ff5468 0 40%, #f2c063 40% 60%, #3fb892 60%);
+}
+
+[data-skin="sorbet"] .min-h-screen.bg-background {
+  background-image:
+    radial-gradient(600px 400px at 8% 0%, #ffd9c7 0, transparent 70%),
+    radial-gradient(520px 420px at 95% 10%, #e5d8ff 0, transparent 70%),
+    radial-gradient(600px 500px at 60% 100%, #d3f3e6 0, transparent 70%);
+  background-attachment: fixed;
+}
+[data-skin="sorbet"].dark .min-h-screen.bg-background {
+  background-image:
+    radial-gradient(600px 400px at 8% 0%, rgb(255 129 156 / 0.16) 0, transparent 70%),
+    radial-gradient(520px 420px at 95% 10%, rgb(179 156 255 / 0.16) 0, transparent 70%),
+    radial-gradient(600px 500px at 60% 100%, rgb(98 214 180 / 0.1) 0, transparent 70%);
+}
+
+[data-skin="fireside"].dark .min-h-screen.bg-background {
+  background-image:
+    radial-gradient(1px 1px at 12% 8%, rgb(255 220 160 / 0.5), transparent),
+    radial-gradient(1px 1px at 48% 3%, rgb(255 220 160 / 0.4), transparent),
+    radial-gradient(1.5px 1.5px at 82% 12%, rgb(255 220 160 / 0.5), transparent),
+    radial-gradient(1px 1px at 70% 30%, rgb(255 220 160 / 0.3), transparent),
+    radial-gradient(1px 1px at 25% 40%, rgb(255 220 160 / 0.3), transparent),
+    radial-gradient(900px 500px at 50% -10%, rgb(255 181 71 / 0.08), transparent 70%);
+  background-attachment: fixed;
+}
+
+/*
  * Nav logo hover: the gift lid pops open while a shimmer sweeps across the
  * wordmark and leaves it in the primary color.
  */
@@ -173,6 +396,35 @@
   .logo:hover .logo-text,
   .logo:focus-visible .logo-text {
     background-position: 0% 0;
+  }
+}
+
+/*
+ * What's New walkthrough spotlight: a clear box over the highlighted feature whose
+ * huge shadow dims the rest of the page, plus a soft pulsing ring to draw the eye.
+ */
+.tour-spotlight {
+  box-shadow: 0 0 0 9999px rgb(0 0 0 / 0.55);
+}
+.dark .tour-spotlight {
+  box-shadow: 0 0 0 9999px rgb(0 0 0 / 0.72);
+}
+.tour-spotlight::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  border: 2px solid hsl(var(--primary));
+  animation: tour-pulse 1.6s ease-out infinite;
+}
+@keyframes tour-pulse {
+  from {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.35);
   }
 }
 
