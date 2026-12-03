@@ -399,6 +399,35 @@
   }
 }
 
+/*
+ * What's New walkthrough spotlight: a clear box over the highlighted feature whose
+ * huge shadow dims the rest of the page, plus a soft pulsing ring to draw the eye.
+ */
+.tour-spotlight {
+  box-shadow: 0 0 0 9999px rgb(0 0 0 / 0.55);
+}
+.dark .tour-spotlight {
+  box-shadow: 0 0 0 9999px rgb(0 0 0 / 0.72);
+}
+.tour-spotlight::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  border: 2px solid hsl(var(--primary));
+  animation: tour-pulse 1.6s ease-out infinite;
+}
+@keyframes tour-pulse {
+  from {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.35);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

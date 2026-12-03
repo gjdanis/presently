@@ -3,20 +3,26 @@
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { CircleHelp, Gift, LogOut, MessageSquare, Palette, ShoppingBag, UserRound, Users } from 'lucide-react'
+import { CircleHelp, Gift, LogOut, MessageSquare, Palette, ShoppingBag, Sparkles, UserRound, Users } from 'lucide-react'
 import { ThemeToggle } from './ThemeToggle'
 import { HelpDialog } from './HelpDialog'
 import { FeedbackDialog } from './FeedbackDialog'
 import { EditProfileModal } from './EditProfileModal'
 import { AppearanceDialog } from './AppearanceDialog'
+import { WhatsNewDialog } from './WhatsNewDialog'
 import { useAuth } from '@/lib/contexts/AuthContext'
+import { shouldShowWhatsNew } from '@/lib/whats-new'
 import { LogoMark } from './Logo'
 
+// `tour` marks a tab as a What's New walkthrough target (data-tour), see lib/whats-new.ts
 const TABS = [
   { href: '/dashboard/groups', label: 'Groups', icon: Users, isActive: (p: string) => p.startsWith('/dashboard/groups') },
   { href: '/dashboard/wishlists', label: 'Wishlist', icon: Gift, isActive: (p: string) => p.startsWith('/dashboard/wishlists') },
-  { href: '/dashboard/shopping', label: 'Shopping', icon: ShoppingBag, isActive: (p: string) => p.startsWith('/dashboard/shopping') },
+  { href: '/dashboard/shopping', label: 'Shopping', icon: ShoppingBag, isActive: (p: string) => p.startsWith('/dashboard/shopping'), tour: 'shopping' },
 ]
+
+// Short pause so the page has rendered before the What's New dialog appears
+const WHATS_NEW_DELAY_MS = 600
 
 export function DashboardNav({ userName }: { userName: string }) {
   const pathname = usePathname()
@@ -26,8 +32,16 @@ export function DashboardNav({ userName }: { userName: string }) {
   const [showFeedback, setShowFeedback] = useState(false)
   const [showEditProfile, setShowEditProfile] = useState(false)
   const [showAppearance, setShowAppearance] = useState(false)
+  const [showWhatsNew, setShowWhatsNew] = useState(false)
   const [currentName, setCurrentName] = useState(userName)
   const menuRef = useRef<HTMLDivElement>(null)
+
+  // Show What's New once per browser when there's an entry this user hasn't seen
+  useEffect(() => {
+    if (!shouldShowWhatsNew()) return
+    const timer = setTimeout(() => setShowWhatsNew(true), WHATS_NEW_DELAY_MS)
+    return () => clearTimeout(timer)
+  }, [])
 
   // Close the account menu on outside click or Escape
   useEffect(() => {
@@ -71,6 +85,7 @@ export function DashboardNav({ userName }: { userName: string }) {
                 <Link
                   key={tab.href}
                   href={tab.href}
+                  data-tour={tab.tour}
                   aria-current={active ? 'page' : undefined}
                   className={`rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
                     active ? 'text-primary' : 'text-muted-foreground hover:bg-accent hover:text-foreground'
@@ -90,6 +105,15 @@ export function DashboardNav({ userName }: { userName: string }) {
               title="Help"
             >
               <CircleHelp className="h-5 w-5" />
+            </button>
+            <button
+              onClick={() => setShowAppearance(true)}
+              data-tour="appearance"
+              className="rounded-lg p-2 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+              aria-label="Change look"
+              title="Change look"
+            >
+              <Palette className="h-5 w-5" />
             </button>
             <ThemeToggle />
 
@@ -113,8 +137,8 @@ export function DashboardNav({ userName }: { userName: string }) {
                   <button role="menuitem" className={menuItemClass} onClick={() => { setMenuOpen(false); setShowEditProfile(true) }}>
                     <UserRound className="h-4 w-4 text-muted-foreground" /> Edit profile
                   </button>
-                  <button role="menuitem" className={menuItemClass} onClick={() => { setMenuOpen(false); setShowAppearance(true) }}>
-                    <Palette className="h-4 w-4 text-muted-foreground" /> Appearance
+                  <button role="menuitem" className={menuItemClass} onClick={() => { setMenuOpen(false); setShowWhatsNew(true) }}>
+                    <Sparkles className="h-4 w-4 text-muted-foreground" /> What&apos;s new
                   </button>
                   <button role="menuitem" className={menuItemClass} onClick={() => { setMenuOpen(false); setShowFeedback(true) }}>
                     <MessageSquare className="h-4 w-4 text-muted-foreground" /> Give feedback
@@ -143,6 +167,7 @@ export function DashboardNav({ userName }: { userName: string }) {
               <Link
                 key={tab.href}
                 href={tab.href}
+                data-tour={tab.tour}
                 aria-current={active ? 'page' : undefined}
                 className={`flex flex-col items-center gap-0.5 py-2 text-[11px] font-semibold transition-colors ${
                   active ? 'text-primary' : 'text-muted-foreground'
@@ -159,6 +184,7 @@ export function DashboardNav({ userName }: { userName: string }) {
       <HelpDialog isOpen={showHelp} onClose={() => setShowHelp(false)} />
       <FeedbackDialog isOpen={showFeedback} onClose={() => setShowFeedback(false)} />
       <AppearanceDialog isOpen={showAppearance} onClose={() => setShowAppearance(false)} />
+      <WhatsNewDialog isOpen={showWhatsNew} onClose={() => setShowWhatsNew(false)} />
       <EditProfileModal
         isOpen={showEditProfile}
         onClose={() => setShowEditProfile(false)}
