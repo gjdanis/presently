@@ -260,7 +260,9 @@ Resources:
       Handler: main.handler  # Mangum handler
       Runtime: python3.12
       Timeout: 30
-      MemorySize: 512
+      # Lambda CPU scales with memory, so 1024 MB starts and runs faster than 512 MB.
+      # Peak use is ~155 MB; at this traffic the cost stays within the free tier.
+      MemorySize: 1024
       Role: !GetAtt LambdaExecutionRole.Arn
       Environment:
         Variables:
