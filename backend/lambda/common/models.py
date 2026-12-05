@@ -70,12 +70,20 @@ class GroupMemberResponse(BaseModel):
     joined_at: datetime
 
 
+class GroupMemberSummary(BaseModel):
+    """Just enough about a member to show their initials in the groups list."""
+
+    user_id: UUID
+    name: str
+
+
 class GroupResponse(GroupBase):
     """Group response with basic info."""
 
     id: UUID
     role: str  # Current user's role in this group
     member_count: int
+    members: list[GroupMemberSummary] = []  # In join order; names only, no emails
     created_at: datetime
     updated_at: datetime
 

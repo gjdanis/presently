@@ -36,6 +36,37 @@ def test_get_user_groups_with_data(
     assert groups[0].name == sample_group["name"]
     assert groups[0].role == "admin"
     assert groups[0].member_count == 1
+    assert [(str(m.user_id), m.name) for m in groups[0].members] == [(sample_profile["id"], "Test User")]
+
+
+def test_get_user_groups_lists_members_in_join_order(
+    clean_db: Any, sample_profile: dict[str, Any], sample_group: dict[str, Any], groups_service: GroupsService
+):
+    """The groups list includes every member's id and name (no emails), oldest member first."""
+    from uuid import uuid4
+
+    cursor = clean_db.cursor()
+    later_ids = []
+    for offset, name in [(1, "Maya Lopez"), (2, "Leo Park")]:
+        user_id = str(uuid4())
+        later_ids.append(user_id)
+        cursor.execute(
+            "INSERT INTO profiles (id, email, name) VALUES (%s, %s, %s)",
+            (user_id, f"{uuid4()}@example.com", name),
+        )
+        cursor.execute(
+            "INSERT INTO group_memberships (user_id, group_id, role, joined_at) "
+            "VALUES (%s, %s, 'member', NOW() + make_interval(mins => %s))",
+            (user_id, sample_group["id"], offset),
+        )
+    clean_db.commit()
+    cursor.close()
+
+    group = groups_service.get_user_groups(later_ids[1])[0]
+
+    assert group.member_count == 3
+    assert [m.name for m in group.members] == ["Test User", "Maya Lopez", "Leo Park"]
+    assert all(set(m.model_dump()) == {"user_id", "name"} for m in group.members)
 
 
 def test_create_group(
