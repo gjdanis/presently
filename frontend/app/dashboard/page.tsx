@@ -4,6 +4,7 @@ import { useAuth } from '@/lib/contexts/AuthContext'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { DashboardNav } from '@/components/DashboardNav'
+import { MemberAvatars } from '@/components/MemberAvatars'
 import { ItemDetailModal } from '@/components/ItemDetailModal'
 import { EditItemModal } from '@/components/EditItemModal'
 import { HelpDialog } from '@/components/HelpDialog'
@@ -175,9 +176,7 @@ export default function DashboardPage() {
                         {group.description}
                       </p>
                     )}
-                    <p className="text-sm text-muted-foreground">
-                      {group.member_count} {group.member_count === 1 ? 'member' : 'members'}
-                    </p>
+                    <MemberAvatars members={group.members} count={group.member_count} />
                   </Link>
                 ))}
               </div>

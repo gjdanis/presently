@@ -13,12 +13,18 @@ export interface GroupInfo {
   name: string;
 }
 
+export interface GroupMemberSummary {
+  user_id: string;
+  name: string;
+}
+
 export interface Group {
   id: string;
   name: string;
   description?: string;
   role: 'admin' | 'member';
   member_count: number;
+  members?: GroupMemberSummary[];  // In join order; missing from older API versions
   created_at: string;
 }
 
