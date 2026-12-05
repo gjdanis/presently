@@ -1,12 +1,14 @@
 # Lambda dependencies
+# boto3 is not listed: the AWS Lambda Python runtime already includes it, and bundling
+# our own copy only makes the package bigger and cold starts slower. Local dev gets it
+# from backend/requirements.txt.
 psycopg2-binary==2.9.9
-boto3==1.34.34
 
 # FastAPI and ASGI
 fastapi==0.109.0
 pydantic==2.5.3
 pydantic-settings==2.1.0
-uvicorn[standard]==0.27.0
+# uvicorn is only for running locally (main.py's __main__ block); see backend/requirements.txt
 mangum==0.17.0
 python-multipart==0.0.6
 httpx==0.26.0
