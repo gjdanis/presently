@@ -207,6 +207,9 @@ Resources:
             Action: sts:AssumeRole
       ManagedPolicyArns:
         - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+        # Lets the function send traces to X-Ray (Tracing: Active). Needed because this
+        # is a custom role, so SAM doesn't add it automatically.
+        - arn:aws:iam::aws:policy/AWSXRayDaemonWriteAccess
       Policies:
         - PolicyName: LambdaS3Access
           PolicyDocument:
@@ -258,6 +261,9 @@ Resources:
       FunctionName: !Sub presently-api-${Environment}
       CodeUri: !Ref LambdaCodeUri
       Handler: main.handler  # Mangum handler
+      # X-Ray shows each request's timeline: cold-start init vs. handler time.
+      # Free tier covers 100k traces/month; HTTP APIs don't support X-Ray, so tracing starts at the Lambda.
+      Tracing: Active
       Runtime: python3.12
       Timeout: 30
       MemorySize: 512
