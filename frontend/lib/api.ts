@@ -115,6 +115,15 @@ class ApiClient {
     return response.data;
   }
 
+  // Admin only. An empty description clears it; the name can't be empty.
+  async updateGroup(
+    id: string,
+    data: { name?: string; description?: string }
+  ): Promise<{ id: string; name: string; description?: string | null }> {
+    const response = await this.client.put(`/groups/${id}`, data);
+    return response.data;
+  }
+
   async deleteGroup(id: string): Promise<void> {
     await this.client.delete(`/groups/${id}`);
   }
