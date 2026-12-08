@@ -8,6 +8,7 @@ import { DashboardNav } from '@/components/DashboardNav'
 import { RemoveMemberButton } from '@/components/RemoveMemberButton'
 import { AddMemberForm } from '@/components/AddMemberForm'
 import { ConfirmModal } from '@/components/ConfirmModal'
+import { useToast } from '@/components/Toast'
 import { api } from '@/lib/api'
 import type { GroupDetail } from '@/lib/types'
 
@@ -23,6 +24,46 @@ export default function ManageGroupPage() {
   const [deleting, setDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState<string | null>(null)
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
+  // Editing the group's name and description
+  const [editingDetails, setEditingDetails] = useState(false)
+  const [editName, setEditName] = useState('')
+  const [editDescription, setEditDescription] = useState('')
+  const [savingDetails, setSavingDetails] = useState(false)
+  const [detailsError, setDetailsError] = useState<string | null>(null)
+  const toast = useToast()
+
+  function startEditingDetails() {
+    if (!groupData) return
+    setEditName(groupData.group.name)
+    setEditDescription(groupData.group.description ?? '')
+    setDetailsError(null)
+    setEditingDetails(true)
+  }
+
+  async function saveDetails(e: React.FormEvent) {
+    e.preventDefault()
+    const name = editName.trim()
+    if (!name) {
+      setDetailsError('Group name is required')
+      return
+    }
+    setSavingDetails(true)
+    setDetailsError(null)
+    try {
+      // An empty description clears it
+      const updated = await api.updateGroup(groupId, { name, description: editDescription.trim() })
+      setGroupData((prev) =>
+        prev ? { ...prev, group: { ...prev.group, name: updated.name, description: updated.description ?? undefined } } : prev
+      )
+      setEditingDetails(false)
+      toast('Saved')
+    } catch (error) {
+      if (process.env.NODE_ENV === 'development') console.error('Error updating group:', error)
+      setDetailsError("Couldn't save the changes. Try again.")
+    } finally {
+      setSavingDetails(false)
+    }
+  }
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
@@ -127,19 +168,84 @@ export default function ManageGroupPage() {
 
           {/* Group Info Section */}
           <div className="bg-card rounded-lg shadow p-6 mb-6">
-            <h2 className="text-xl font-semibold mb-4">Group Information</h2>
-            <div className="space-y-2">
-              <div>
-                <label className="text-sm text-muted-foreground">Name</label>
-                <p className="font-medium">{groupData.group.name}</p>
-              </div>
-              {groupData.group.description && (
-                <div>
-                  <label className="text-sm text-muted-foreground">Description</label>
-                  <p>{groupData.group.description}</p>
-                </div>
+            <div className="flex justify-between items-center mb-4">
+              <h2 className="text-xl font-semibold">Group Information</h2>
+              {!editingDetails && (
+                <button
+                  type="button"
+                  onClick={startEditingDetails}
+                  className="px-4 py-2 bg-secondary text-secondary-foreground rounded-lg font-medium hover:opacity-90"
+                >
+                  Edit
+                </button>
               )}
             </div>
+            {editingDetails ? (
+              <form onSubmit={saveDetails} className="space-y-4">
+                {detailsError && (
+                  <div className="bg-destructive/10 text-destructive p-3 rounded">{detailsError}</div>
+                )}
+                <div>
+                  <label htmlFor="group-name" className="block text-sm font-medium mb-2">
+                    Group Name *
+                  </label>
+                  <input
+                    id="group-name"
+                    type="text"
+                    required
+                    maxLength={255}
+                    value={editName}
+                    onChange={(e) => setEditName(e.target.value)}
+                    className="input"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="group-description" className="block text-sm font-medium mb-2">
+                    Description (Optional)
+                  </label>
+                  <textarea
+                    id="group-description"
+                    value={editDescription}
+                    onChange={(e) => setEditDescription(e.target.value)}
+                    placeholder="A brief description of this group..."
+                    rows={3}
+                    className="input"
+                  />
+                </div>
+                <div className="flex gap-4">
+                  <button
+                    type="submit"
+                    disabled={savingDetails}
+                    className="flex-1 py-2 px-4 bg-primary text-primary-foreground rounded-md hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-ring disabled:opacity-50"
+                  >
+                    {savingDetails ? 'Saving...' : 'Save'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setEditingDetails(false)}
+                    disabled={savingDetails}
+                    className="flex-1 py-2 px-4 bg-secondary text-secondary-foreground rounded-md hover:opacity-90"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <div className="space-y-2">
+                <div>
+                  <label className="text-sm text-muted-foreground">Name</label>
+                  <p className="font-medium">{groupData.group.name}</p>
+                </div>
+                <div>
+                  <label className="text-sm text-muted-foreground">Description</label>
+                  {groupData.group.description ? (
+                    <p>{groupData.group.description}</p>
+                  ) : (
+                    <p className="text-muted-foreground">No description</p>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Members Section */}
