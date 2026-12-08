@@ -85,7 +85,8 @@ export default function DashboardPage() {
     }
   }
 
-  if (isLoading) {
+  // The profile now loads alongside this page's data; keep showing loading until it's here
+  if (isLoading || (isAuthenticated && !profile)) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
         <div className="text-center">

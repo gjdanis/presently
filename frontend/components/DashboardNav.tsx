@@ -33,6 +33,8 @@ export function DashboardNav({ userName }: { userName: string }) {
   const [showAppearance, setShowAppearance] = useState(false)
   const [showWhatsNew, setShowWhatsNew] = useState(false)
   const [currentName, setCurrentName] = useState(userName)
+  // The profile (and so the name) can arrive after the nav first renders
+  useEffect(() => setCurrentName(userName), [userName])
   const menuRef = useRef<HTMLDivElement>(null)
 
   // Show What's New once per browser when there's an entry this user hasn't seen

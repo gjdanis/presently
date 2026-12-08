@@ -38,7 +38,8 @@ export default function GroupsPage() {
     }
   }
 
-  if (isLoading || loading) {
+  // The profile now loads alongside this page's data; keep showing loading until it's here
+  if (isLoading || loading || (isAuthenticated && !profile)) {
     return (
       <div className="min-h-screen bg-background">
         <DashboardNav userName={profile?.name || 'User'} />

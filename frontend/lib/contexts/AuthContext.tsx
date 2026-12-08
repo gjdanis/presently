@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef, ReactNode } from 'react';
 import { CognitoUserSession } from 'amazon-cognito-identity-js';
 import {
   signIn as authSignIn,
@@ -36,19 +36,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [profile, setProfile] = useState<Profile | null>(null);
+  // Bumped on sign-in/out so a profile response from a previous session is ignored
+  const sessionGeneration = useRef(0);
+
+  /**
+   * Fetch the profile without blocking anything else. Pages start loading their own
+   * data as soon as the user is known to be signed in, so a slow /profile (e.g. the
+   * database waking up) overlaps with their requests instead of delaying them.
+   */
+  const loadProfile = async () => {
+    const generation = sessionGeneration.current;
+    try {
+      const profileData = await api.getProfile();
+      if (generation === sessionGeneration.current) setProfile(profileData);
+    } catch (error) {
+      console.error('Error fetching profile:', error);
+    }
+  };
 
   const loadSession = async () => {
     try {
       const session = await getCurrentSession();
       if (session && session.isValid()) {
         setIsAuthenticated(true);
-        // Fetch user profile
-        try {
-          const profileData = await api.getProfile();
-          setProfile(profileData);
-        } catch (error) {
-          console.error('Error fetching profile:', error);
-        }
+        loadProfile(); // not awaited: see loadProfile
       } else {
         setIsAuthenticated(false);
         setProfile(null);
@@ -67,14 +78,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signIn = async (params: SignInParams) => {
     await authSignIn(params);
+    sessionGeneration.current += 1;
+    setProfile(null);
     setIsAuthenticated(true);
-    // Fetch profile after sign in
-    try {
-      const profileData = await api.getProfile();
-      setProfile(profileData);
-    } catch (error) {
-      console.error('Error fetching profile after sign in:', error);
-    }
+    loadProfile(); // not awaited: the next page can start loading right away
   };
 
   const signUp = async (params: SignUpParams) => {
@@ -90,6 +97,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const signOut = () => {
+    sessionGeneration.current += 1;
     authSignOut();
     setIsAuthenticated(false);
     setProfile(null);
