@@ -1,0 +1,23 @@
+{
+  "name": "presently-extension",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Chrome extension: add the product you're looking at to your Presently wishlist",
+  "scripts": {
+    "build": "node build.mjs",
+    "build:local": "node build.mjs --config config.local.json",
+    "test": "vitest run",
+    "type-check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "amazon-cognito-identity-js": "6.3.12"
+  },
+  "devDependencies": {
+    "@types/chrome": "0.0.287",
+    "esbuild": "0.24.2",
+    "jsdom": "25.0.1",
+    "@types/jsdom": "21.1.7",
+    "typescript": "5.6.3",
+    "vitest": "2.1.8"
+  }
+}

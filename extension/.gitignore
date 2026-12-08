@@ -1,0 +1,6 @@
+node_modules/
+dist/
+# Real configs (copy config.example.json). Values are public, but keep environments out of git.
+config.json
+config.*.json
+!config.example.json
