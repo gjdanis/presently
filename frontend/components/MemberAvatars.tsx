@@ -1,7 +1,8 @@
 import type { GroupMemberSummary } from '@/lib/types'
 
-// Show this many circles, then a "+N" circle for the rest
-const MAX_SHOWN = 5
+// Groups up to this size show everyone. Larger groups show the first
+// (MAX_CIRCLES - 1) people plus a "+N" circle, so a card never has more than MAX_CIRCLES.
+const MAX_CIRCLES = 10
 
 // Solid fill: the primary tint layered over the card color, so overlapping
 // circles don't show the letters underneath through a see-through tint
@@ -37,7 +38,7 @@ export function MemberAvatars({
     return <p className={`text-sm text-muted-foreground ${className}`}>{label}</p>
   }
 
-  const shown = members.slice(0, MAX_SHOWN)
+  const shown = members.length <= MAX_CIRCLES ? members : members.slice(0, MAX_CIRCLES - 1)
   const extra = count - shown.length
   const names = members.map((m) => m.name).join(', ')
 
