@@ -2,13 +2,14 @@ import type { Extractor, ProductDetails } from './types'
 import { absoluteHttpUrl, cleanText } from './parse'
 import { genericExtractor } from './stores/generic'
 import { amazonExtractor } from './stores/amazon'
+import { etsyExtractor } from './stores/etsy'
 
 /**
  * Store-specific extractors, checked in order. To support a new store, add a file in
  * ./stores that exports an Extractor, list it here, and add a fixture test.
  * Stores not listed still get the generic extractor.
  */
-export const STORE_EXTRACTORS: Extractor[] = [amazonExtractor]
+export const STORE_EXTRACTORS: Extractor[] = [amazonExtractor, etsyExtractor]
 
 export type ExtractedProduct = ProductDetails & {
   /** Which extractor supplied the details ("amazon", "generic", ...) */

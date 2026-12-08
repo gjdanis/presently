@@ -3,6 +3,7 @@ import { JSDOM } from 'jsdom'
 import { extractProduct } from '../src/extract'
 import { parsePrice } from '../src/extract/parse'
 import { amazonExtractor } from '../src/extract/stores/amazon'
+import { etsyExtractor } from '../src/extract/stores/etsy'
 import type { Extractor } from '../src/extract/types'
 
 function page(html: string, url: string) {
@@ -18,6 +19,10 @@ describe('parsePrice', () => {
     ['1.299,99 €', 1299.99],
     ['12,99', 12.99],
     ['1,299', 1299],
+    ['$24.00+', 24],
+    ['Price: $24.00', 24],
+    ['Sale Price $18.00 Original Price $24.00', 18],
+    ['$45.', 45],
   ])('%s -> %s', (text, expected) => expect(parsePrice(text)).toBe(expected))
 
   it.each([[''], ['Currently unavailable'], [null], [undefined]])('%s -> undefined', (text) =>
@@ -72,6 +77,54 @@ describe('Amazon', () => {
       expect(amazonExtractor.matches(new URL(`https://${host}/dp/B000000001`))).toBe(true)
     for (const host of ['notamazon.com', 'amazon.com.evil.example', 'www.rei.com'])
       expect(amazonExtractor.matches(new URL(`https://${host}/x`))).toBe(false)
+  })
+})
+
+describe('Etsy', () => {
+  const LISTING_URL = 'https://www.etsy.com/listing/1234567890/hand-thrown-ceramic-mug-speckled?ga_order=most_relevant&ref=search_grid-1&frs=1'
+
+  it('uses Etsy\'s product data and cleans up the link', () => {
+    const { doc, url } = page(
+      `<script type="application/ld+json">{"@context":"https://schema.org","@type":"Product",
+        "name":"Hand Thrown Ceramic Mug, Speckled","image":"https://i.etsystatic.com/123/il_794xN.jpg",
+        "offers":{"@type":"AggregateOffer","lowPrice":"24.00","highPrice":"32.00","priceCurrency":"USD"}}</script>
+       <h1 data-buy-box-listing-title="true">Hand Thrown Ceramic Mug, Speckled</h1>`,
+      LISTING_URL
+    )
+    expect(extractProduct(doc, url)).toEqual({
+      name: 'Hand Thrown Ceramic Mug, Speckled',
+      price: 24,
+      imageUrl: 'https://i.etsystatic.com/123/il_794xN.jpg',
+      url: 'https://www.etsy.com/listing/1234567890',
+      source: 'etsy',
+    })
+  })
+
+  it('falls back to the page when there is no product data', () => {
+    const { doc, url } = page(
+      `<div data-buy-box-region="title"><h1 data-buy-box-listing-title="true">
+          Personalized Leather Keychain
+       </h1></div>
+       <div data-buy-box-region="price"><p class="wt-text-title-larger"><span class="wt-screen-reader-only">Price:</span> $24.00+</p></div>`,
+      LISTING_URL
+    )
+    expect(extractProduct(doc, url)).toMatchObject({ name: 'Personalized Leather Keychain', price: 24, url: 'https://www.etsy.com/listing/1234567890', source: 'etsy' })
+  })
+
+  it('reads the sale price, not the original, when an item is on sale', () => {
+    const { doc, url } = page(
+      `<h1 data-buy-box-listing-title="true">Wool Throw</h1>
+       <div data-buy-box-region="price"><p class="wt-text-title-larger">Sale Price $18.00</p><p>Original Price $24.00</p></div>`,
+      LISTING_URL
+    )
+    expect(extractProduct(doc, url).price).toBe(18)
+  })
+
+  it('matches Etsy sites only', () => {
+    for (const host of ['www.etsy.com', 'etsy.com', 'www.etsy.co.uk', 'www.etsy.de'])
+      expect(etsyExtractor.matches(new URL(`https://${host}/listing/1`))).toBe(true)
+    for (const host of ['notetsy.com', 'etsy.com.evil.example', 'www.amazon.com'])
+      expect(etsyExtractor.matches(new URL(`https://${host}/listing/1`))).toBe(false)
   })
 })
 

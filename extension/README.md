@@ -37,7 +37,7 @@ API and Cognito calls go over CORS; no host permissions are needed.
 
 `src/extract/` reads product details from the page:
 
-- `stores/<store>.ts`: one file per store that needs special handling (today: Amazon). Each
+- `stores/<store>.ts`: one file per store that needs special handling (today: Amazon and Etsy). Each
   exports an `Extractor` with `matches(url)` and `extract(document, url)`.
 - `stores/generic.ts`: works on most other stores using the product data sites publish for
   search engines (schema.org JSON-LD, Open Graph and product meta tags).

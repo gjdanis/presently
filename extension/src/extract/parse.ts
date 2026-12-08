@@ -2,11 +2,13 @@
 
 /**
  * Turns a price as written on a page into a number: "$1,299.99" -> 1299.99,
- * "129" -> 129, "1.299,99 €" -> 1299.99. Returns undefined if it can't tell.
+ * "129" -> 129, "1.299,99 €" -> 1299.99. When the text holds more than one price
+ * (e.g. "Sale Price $18.00 Original Price $24.00"), the first one is used.
+ * Returns undefined if it can't tell.
  */
 export function parsePrice(text: string | null | undefined): number | undefined {
   if (!text) return undefined
-  let digits = String(text).replace(/[^\d.,]/g, '')
+  let digits = String(text).match(/\d[\d.,]*/)?.[0]?.replace(/[.,]$/, '')
   if (!digits) return undefined
 
   const lastComma = digits.lastIndexOf(',')
