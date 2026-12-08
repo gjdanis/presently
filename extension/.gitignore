@@ -4,3 +4,5 @@ dist/
 config.json
 config.*.json
 !config.example.json
+# Packaged builds (npm run package)
+*.zip

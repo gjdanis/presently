@@ -66,3 +66,20 @@ Only add a store file when the generic extractor gets it wrong; most stores don'
   `"apiUrl": "http://localhost:8000"` and `"localDevAuth": true`, which signs in like the
   website's local mode: any password, token `local-<name>`). Never use `localDevAuth` for a
   real build.
+
+## Publishing
+
+`npm run package` builds with `config.json` (production) and creates
+`presently-extension-<version>.zip` from `dist/`.
+
+**Chrome Web Store (recommended for sharing):** upload the zip in the
+[Developer Dashboard](https://chrome.google.com/webstore/devconsole), set visibility to
+**Unlisted** (only people with the link can find it), and share the store link. People install
+with one click and get updates automatically.
+
+**For each update:** bump `version` in `public/manifest.json` (the store rejects a version it has
+seen), run `npm run package`, upload the new zip. Installed copies update on their own.
+
+**Without the store:** share the zip; recipients unzip it, turn on Developer mode in
+`chrome://extensions`, click **Load unpacked** and pick the unzipped folder. No automatic
+updates, and Chrome may nag about developer-mode extensions.
