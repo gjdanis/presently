@@ -82,7 +82,8 @@ logger.setLevel(logging.INFO)
 
 def handler(event, context):
     """Lambda handler with logging."""
-    logger.info(f"Received event: {event}")
+    # Never log the raw event: it includes the Authorization header (users' sign-in
+    # tokens). The request middleware already logs method, path, status and timing.
     logger.info(f"Request path: {event.get('rawPath', event.get('path', 'unknown'))}")
 
     # Use Mangum to handle the request
