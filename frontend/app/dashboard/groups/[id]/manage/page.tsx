@@ -17,6 +17,8 @@ export default function ManageGroupPage() {
   const params = useParams()
   const groupId = params.id as string
   const [groupData, setGroupData] = useState<GroupDetail | null>(null)
+  // Group data as fetched, before the admin check (which also needs the profile)
+  const [fetchedGroup, setFetchedGroup] = useState<GroupDetail | null>(null)
   const [loading, setLoading] = useState(true)
   const [deleting, setDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState<string | null>(null)
@@ -37,25 +39,31 @@ export default function ManageGroupPage() {
 
   const loadGroup = async () => {
     try {
-      const data = await api.getGroup(groupId)
-
-      // Check if user is admin (handle both userId and user_id)
-      const currentUserMember = data.members.find((m: any) =>
-        m.userId === profile?.id || m.user_id === profile?.id
-      )
-      if (!currentUserMember || currentUserMember.role !== 'admin') {
-        router.push(`/dashboard/groups/${groupId}`)
-        return
-      }
-
-      setGroupData(data)
+      // Held until the profile arrives too; the admin check below needs both
+      setFetchedGroup(await api.getGroup(groupId))
     } catch (error) {
       if (process.env.NODE_ENV === 'development') console.error('Error loading group:', error)
       router.push('/dashboard/groups')
-    } finally {
       setLoading(false)
     }
   }
+
+  // Only admins may manage a group. The profile loads alongside the group data and
+  // can arrive second, so check once both are here (checking earlier would wrongly
+  // send real admins away).
+  useEffect(() => {
+    if (!fetchedGroup || !profile) return
+    // Check if user is admin (handle both userId and user_id)
+    const currentUserMember = fetchedGroup.members.find((m: any) =>
+      m.userId === profile.id || m.user_id === profile.id
+    )
+    if (!currentUserMember || currentUserMember.role !== 'admin') {
+      router.push(`/dashboard/groups/${groupId}`)
+      return
+    }
+    setGroupData(fetchedGroup)
+    setLoading(false)
+  }, [fetchedGroup, profile, groupId, router])
 
   const handleDeleteGroup = async () => {
     setDeleting(true)

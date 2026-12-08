@@ -114,7 +114,8 @@ export default function GroupDetailPage() {
     }
   }
 
-  if (isLoading || loading) {
+  // The profile (used to tell your items from others') loads alongside the group; wait for both
+  if (isLoading || loading || (isAuthenticated && !profile)) {
     return (
       <div className="min-h-screen bg-background">
         <DashboardNav userName={profile?.name || 'User'} />
