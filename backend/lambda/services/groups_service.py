@@ -106,6 +106,7 @@ class GroupsService:
 
         # Group items by user and apply privacy rules
         wishlists_by_user: dict[str, list[dict]] = {}
+        member_ids = {str(m.user_id) for m in members}
 
         for item in wishlist_items:
             owner_id = str(item.user_id)
@@ -117,9 +118,13 @@ class GroupsService:
             if owner_id == user_id:
                 is_purchased = None
                 purchased_by = None
+                purchased_at = None
             else:
+                # Claims count across groups (so nobody buys a duplicate), but who claimed
+                # it is only shared with people in a group with the claimer
                 is_purchased = item.purchased_by is not None
-                purchased_by = item.purchased_by
+                purchased_by = item.purchased_by if str(item.purchased_by) in member_ids else None
+                purchased_at = item.purchased_at
 
             # Convert S3 URI to presigned URL
             photo_url = s3_uri_to_presigned_url(item.photo_url) if item.photo_url else None
@@ -146,7 +151,7 @@ class GroupsService:
                     "owner_email": item.owner_email,
                     "is_purchased": is_purchased,
                     "purchased_by": purchased_by,
-                    "purchased_at": item.purchased_at,
+                    "purchased_at": purchased_at,
                 }
             )
 
