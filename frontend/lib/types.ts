@@ -25,6 +25,7 @@ export interface Group {
   role: 'admin' | 'member';
   member_count: number;
   members?: GroupMemberSummary[];  // In join order; missing from older API versions
+  unclaimed_count?: number;  // Others' items still unclaimed (never the user's own); missing from older API versions
   created_at: string;
 }
 
