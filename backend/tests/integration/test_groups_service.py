@@ -368,3 +368,72 @@ def test_get_group_wishlist_items_shows_purchased_status_across_groups(
     assert str(group2_items[0].id) == item_id
     assert group2_items[0].purchased_by is not None, "Item should show as purchased in group2 even though it was claimed in group1"
     assert str(group2_items[0].purchased_by) == buyer_id, "Should show the same buyer across all groups"
+
+
+def test_group_page_claim_visibility_when_an_item_is_shared_with_two_groups(
+    clean_db: Any, sample_profile: dict[str, Any], groups_service: GroupsService
+):
+    """Joe shares an item with Group A (with Robert) and Group B (with Clara); only Joe is in both.
+    Robert claims it in Group A.
+
+    - Joe, the owner, sees no claim status in either group
+    - Robert sees his own claim in Group A
+    - Clara sees it as claimed in Group B (so she doesn't buy a duplicate), but not who claimed it
+    """
+    from uuid import uuid4
+
+    joe = sample_profile["id"]
+    cursor = clean_db.cursor()
+
+    def person(name: str) -> str:
+        user_id = str(uuid4())
+        cursor.execute(
+            "INSERT INTO profiles (id, email, name) VALUES (%s, %s, %s)", (user_id, f"{uuid4()}@example.com", name)
+        )
+        return user_id
+
+    def group(name: str, *member_ids: str) -> str:
+        cursor.execute("INSERT INTO groups (name, created_by) VALUES (%s, %s) RETURNING id", (name, joe))
+        group_id = str(cursor.fetchone()[0])
+        for user_id in member_ids:
+            cursor.execute(
+                "INSERT INTO group_memberships (user_id, group_id, role) VALUES (%s, %s, 'member')", (user_id, group_id)
+            )
+        return group_id
+
+    robert = person("Robert")
+    clara = person("Clara")
+    group_a = group("Group A", joe, robert)
+    group_b = group("Group B", joe, clara)
+
+    cursor.execute("INSERT INTO wishlist_items (user_id, name) VALUES (%s, 'Record Player') RETURNING id", (joe,))
+    item_id = str(cursor.fetchone()[0])
+    for group_id in (group_a, group_b):
+        cursor.execute("INSERT INTO item_group_assignments (item_id, group_id) VALUES (%s, %s)", (item_id, group_id))
+    cursor.execute(
+        "INSERT INTO purchases (item_id, purchased_by, group_id) VALUES (%s, %s, %s)", (item_id, robert, group_a)
+    )
+    clean_db.commit()
+    cursor.close()
+
+    def item_as_seen_by(viewer: str, group_id: str):
+        detail = groups_service.get_group_detail(viewer, group_id)
+        [item] = [i for w in detail.wishlists for i in w.items if str(i.id) == item_id]
+        return item
+
+    # Joe (the owner) learns nothing, in either group
+    for group_id in (group_a, group_b):
+        seen_by_joe = item_as_seen_by(joe, group_id)
+        assert seen_by_joe.is_purchased is None
+        assert seen_by_joe.purchased_by is None
+        assert seen_by_joe.purchased_at is None
+
+    # Robert sees his own claim
+    seen_by_robert = item_as_seen_by(robert, group_a)
+    assert seen_by_robert.is_purchased is True
+    assert str(seen_by_robert.purchased_by) == robert
+
+    # Clara sees that it's taken, but not by whom (Robert isn't in Group B)
+    seen_by_clara = item_as_seen_by(clara, group_b)
+    assert seen_by_clara.is_purchased is True
+    assert seen_by_clara.purchased_by is None
