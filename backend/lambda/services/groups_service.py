@@ -59,6 +59,7 @@ class GroupsService:
                 role=g.role,
                 member_count=g.member_count,
                 members=[GroupMemberSummary(user_id=m.user_id, name=m.name) for m in g.members],
+                unclaimed_count=g.unclaimed_count,
                 created_at=g.created_at,
                 updated_at=g.updated_at,
             )

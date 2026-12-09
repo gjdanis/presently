@@ -37,6 +37,7 @@ class GroupWithMembership(GroupEntity):
     role: str
     member_count: int
     members: list[GroupMemberSummaryEntity] = []
+    unclaimed_count: int = 0
 
 
 class GroupMemberEntity(BaseModel):
@@ -100,7 +101,21 @@ class GroupsRepository:
                                 ORDER BY gm2.joined_at, member.name)
                            FILTER (WHERE member.id IS NOT NULL),
                        '[]'
-                   ) AS members
+                   ) AS members,
+                   -- Items the user could still claim here, counted the way the group page
+                   -- shows them: other members' active items with no claim in any group.
+                   -- The user's own items never count (owners must not learn claim status).
+                   (
+                       SELECT COUNT(*)
+                       FROM item_group_assignments iga
+                       JOIN wishlist_items wi ON wi.id = iga.item_id
+                       JOIN group_memberships owner_gm
+                           ON owner_gm.group_id = iga.group_id AND owner_gm.user_id = wi.user_id
+                       WHERE iga.group_id = g.id
+                         AND wi.user_id <> %s
+                         AND wi.received_at IS NULL
+                         AND NOT EXISTS (SELECT 1 FROM purchases pur WHERE pur.item_id = wi.id)
+                   ) AS unclaimed_count
             FROM groups g
             JOIN group_memberships gm ON g.id = gm.group_id
             LEFT JOIN group_memberships gm2 ON g.id = gm2.group_id
@@ -109,7 +124,7 @@ class GroupsRepository:
             GROUP BY g.id, g.name, g.description, gm.role, g.created_at, g.updated_at
             ORDER BY g.created_at DESC
         """
-        results = execute_query(query, (user_id,))
+        results = execute_query(query, (user_id, user_id))
         return [GroupWithMembership(**row) for row in results]
 
     def create_group(self, name: str, description: str | None, created_by: str) -> GroupEntity | None:

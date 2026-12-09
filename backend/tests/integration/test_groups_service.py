@@ -368,3 +368,68 @@ def test_get_group_wishlist_items_shows_purchased_status_across_groups(
     assert str(group2_items[0].id) == item_id
     assert group2_items[0].purchased_by is not None, "Item should show as purchased in group2 even though it was claimed in group1"
     assert str(group2_items[0].purchased_by) == buyer_id, "Should show the same buyer across all groups"
+
+
+def test_get_user_groups_counts_unclaimed_items_like_the_group_page(
+    clean_db: Any, sample_profile: dict[str, Any], sample_group: dict[str, Any], groups_service: GroupsService
+):
+    """unclaimed_count is what the viewer could still claim: other current members' active,
+    unclaimed items. The viewer's own items never count, so it reveals nothing about their claims."""
+    from uuid import uuid4
+
+    me = sample_profile["id"]
+    group_id = sample_group["id"]
+    cursor = clean_db.cursor()
+
+    def person(name: str, member: bool = True) -> str:
+        user_id = str(uuid4())
+        cursor.execute(
+            "INSERT INTO profiles (id, email, name) VALUES (%s, %s, %s)", (user_id, f"{uuid4()}@example.com", name)
+        )
+        if member:
+            cursor.execute(
+                "INSERT INTO group_memberships (user_id, group_id, role) VALUES (%s, %s, 'member')", (user_id, group_id)
+            )
+        return user_id
+
+    def item(owner: str, received: bool = False, groups: tuple[str, ...] = (group_id,)) -> str:
+        cursor.execute(
+            "INSERT INTO wishlist_items (user_id, name, received_at) VALUES (%s, 'Thing', %s) RETURNING id",
+            (owner, "2026-12-01" if received else None),
+        )
+        item_id = str(cursor.fetchone()[0])
+        for g in groups:
+            cursor.execute("INSERT INTO item_group_assignments (item_id, group_id) VALUES (%s, %s)", (item_id, g))
+        return item_id
+
+    maya = person("Maya")
+    leo = person("Leo")
+    gone = person("Former Member", member=False)
+    cursor.execute("INSERT INTO groups (name, created_by) VALUES ('Other', %s) RETURNING id", (me,))
+    other_group = str(cursor.fetchone()[0])
+    cursor.execute(
+        "INSERT INTO group_memberships (user_id, group_id, role) VALUES (%s, %s, 'member')", (leo, other_group)
+    )
+
+    item(maya)  # counts
+    item(maya)  # counts
+    claimed_here = item(maya)
+    cursor.execute(
+        "INSERT INTO purchases (item_id, purchased_by, group_id) VALUES (%s, %s, %s)", (claimed_here, leo, group_id)
+    )
+    claimed_elsewhere = item(maya, groups=(group_id, other_group))  # the group page shows it as claimed
+    cursor.execute(
+        "INSERT INTO purchases (item_id, purchased_by, group_id) VALUES (%s, %s, %s)", (claimed_elsewhere, leo, other_group)
+    )
+    item(maya, received=True)  # hidden from the group page
+    item(gone)  # owner left the group; hidden from the group page
+    item(me)  # the viewer's own item: never counted
+    clean_db.commit()
+    cursor.close()
+
+    mine = next(g for g in groups_service.get_user_groups(me) if str(g.id) == group_id)
+    assert mine.unclaimed_count == 2
+
+    # Maya's view excludes her own items and includes the viewer's unclaimed one
+    mayas = groups_service.get_user_groups(maya)[0]
+    assert mayas.unclaimed_count == 1

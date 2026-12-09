@@ -84,6 +84,7 @@ class GroupResponse(GroupBase):
     role: str  # Current user's role in this group
     member_count: int
     members: list[GroupMemberSummary] = []  # In join order; names only, no emails
+    unclaimed_count: int = 0  # Others' items still unclaimed; never includes the user's own
     created_at: datetime
     updated_at: datetime
 
