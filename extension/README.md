@@ -22,7 +22,7 @@ card in `chrome://extensions`.
 The extension has its own sign-in (it can't see the website's), using the same Cognito
 account. The password goes only to Cognito and is never stored; Cognito's tokens are kept in
 the extension's own storage. You stay signed in as long as the user pool's refresh token
-allows (30 days from sign-in today); the 1-hour API token renews automatically. When the
+allows (180 days from sign-in today); the 1-hour API token renews automatically. When the
 session ends, the popup asks you to sign in again.
 
 ## Permissions
