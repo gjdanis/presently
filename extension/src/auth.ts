@@ -4,7 +4,7 @@
  * The extension can't see the website's sign-in, so it has its own. Cognito's tokens
  * are kept in the popup's localStorage, which belongs to the extension (not to any
  * website). The password is only sent to Cognito and never stored. Cognito's refresh
- * token keeps the person signed in for as long as the user pool allows (30 days from
+ * token keeps the person signed in for as long as the user pool allows (180 days from
  * sign-in today); the 1-hour token used for API calls is renewed automatically.
  */
 import {
