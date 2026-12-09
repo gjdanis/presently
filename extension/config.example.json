@@ -1,0 +1,7 @@
+{
+  "appUrl": "https://presently-nu.vercel.app",
+  "apiUrl": "https://YOUR-API-ID.execute-api.us-east-1.amazonaws.com",
+  "cognitoUserPoolId": "us-east-1_XXXXXXXXX",
+  "cognitoClientId": "XXXXXXXXXXXXXXXXXXXXXXXXXX",
+  "localDevAuth": false
+}

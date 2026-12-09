@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Add to Presently</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header>
+      <img src="icons/icon32.png" alt="" width="20" height="20" />
+      <span class="brand">Presently</span>
+      <button type="button" id="sign-out" class="link" hidden>Sign out</button>
+    </header>
+
+    <main>
+      <p id="loading" class="muted">Loading…</p>
+
+      <!-- Signed out -->
+      <form id="sign-in" hidden>
+        <h1>Sign in</h1>
+        <p class="muted">Use your Presently email and password.</p>
+        <p id="sign-in-error" class="error" role="alert" hidden></p>
+        <label for="email">Email</label>
+        <input id="email" type="email" autocomplete="username" required />
+        <label for="password">Password</label>
+        <input id="password" type="password" autocomplete="current-password" required />
+        <button type="submit" id="sign-in-button" class="primary">Sign in</button>
+      </form>
+
+      <!-- Signed in: the item to add -->
+      <form id="add-item" hidden>
+        <h1>Add to your wishlist</h1>
+        <p id="add-error" class="error" role="alert" hidden></p>
+
+        <label for="name">Name</label>
+        <input id="name" type="text" maxlength="255" required />
+
+        <label for="price">Price</label>
+        <div class="price">
+          <span>$</span>
+          <input id="price" type="text" inputmode="decimal" placeholder="0.00" />
+        </div>
+        <p id="price-note" class="note" hidden>Filled in from the page. Check it's right.</p>
+
+        <label for="description">Notes for gift-givers (optional)</label>
+        <textarea id="description" rows="2" placeholder="Size, color, where to buy"></textarea>
+
+        <fieldset>
+          <legend>Share with</legend>
+          <div id="groups"></div>
+          <p id="no-groups" class="muted" hidden>You're not in any groups yet. Only you will see this item.</p>
+        </fieldset>
+
+        <p id="link" class="link-preview"></p>
+        <button type="submit" id="add-button" class="primary">Add to Presently</button>
+      </form>
+
+      <!-- Added -->
+      <section id="added" hidden>
+        <h1>Added!</h1>
+        <p class="muted" id="added-detail"></p>
+        <a id="open-presently" class="primary button" target="_blank" rel="noopener">Open Presently</a>
+      </section>
+    </main>
+
+    <script src="popup.js"></script>
+  </body>
+</html>
