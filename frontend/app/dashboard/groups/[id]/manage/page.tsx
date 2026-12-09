@@ -174,7 +174,7 @@ export default function ManageGroupPage() {
                 <button
                   type="button"
                   onClick={startEditingDetails}
-                  className="px-4 py-2 bg-secondary text-secondary-foreground rounded-lg font-medium hover:opacity-90"
+                  className="px-3 py-1 bg-secondary text-secondary-foreground rounded-lg text-sm font-medium hover:opacity-90"
                 >
                   Edit
                 </button>
@@ -212,21 +212,22 @@ export default function ManageGroupPage() {
                     className="input"
                   />
                 </div>
-                <div className="flex gap-4">
-                  <button
-                    type="submit"
-                    disabled={savingDetails}
-                    className="flex-1 py-2 px-4 bg-primary text-primary-foreground rounded-md hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-ring disabled:opacity-50"
-                  >
-                    {savingDetails ? 'Saving...' : 'Save'}
-                  </button>
+                {/* Same buttons as the Edit Profile dialog */}
+                <div className="flex justify-end gap-3">
                   <button
                     type="button"
                     onClick={() => setEditingDetails(false)}
                     disabled={savingDetails}
-                    className="flex-1 py-2 px-4 bg-secondary text-secondary-foreground rounded-md hover:opacity-90"
+                    className="px-4 py-2 bg-secondary text-secondary-foreground rounded-lg hover:opacity-90"
                   >
                     Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={savingDetails}
+                    className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:opacity-90 disabled:opacity-50"
+                  >
+                    {savingDetails ? 'Saving...' : 'Save'}
                   </button>
                 </div>
               </form>
