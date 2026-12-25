@@ -5,7 +5,7 @@ import { useRouter, useParams } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { DashboardNav } from '@/components/DashboardNav'
-import { RemoveMemberButton } from '@/components/RemoveMemberButton'
+import { RemoveMembersList } from '@/components/RemoveMembersList'
 import { AddMemberForm } from '@/components/AddMemberForm'
 import { ConfirmModal } from '@/components/ConfirmModal'
 import { useToast } from '@/components/Toast'
@@ -252,43 +252,12 @@ export default function ManageGroupPage() {
           {/* Members Section */}
           <div className="bg-card rounded-lg shadow p-6">
             <h2 className="text-xl font-semibold mb-4 text-foreground">Members ({groupData.members.length})</h2>
-            <div className="space-y-3">
-              {groupData.members.map((member: any) => {
-                const memberId = member.userId || member.user_id
-                return (
-                  <div
-                    key={memberId}
-                    className="flex items-center justify-between p-3 border border-border rounded-lg"
-                  >
-                    <div>
-                      <p className="font-medium text-foreground">{member.name}</p>
-                      <p className="text-sm text-muted-foreground">
-                        {member.email}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <span
-                        className={`px-3 py-1 rounded-full text-xs font-medium ${
-                          member.role === 'admin'
-                            ? 'bg-primary/10 text-primary'
-                            : 'bg-muted text-muted-foreground'
-                        }`}
-                      >
-                        {member.role}
-                      </span>
-                      {memberId !== profile.id && (
-                        <RemoveMemberButton
-                          groupId={groupId}
-                          userId={memberId}
-                          userName={member.name}
-                          onSuccess={loadGroup}
-                        />
-                      )}
-                    </div>
-                  </div>
-                )
-              })}
-            </div>
+            <RemoveMembersList
+              groupId={groupId}
+              members={groupData.members}
+              currentUserId={profile.id}
+              onRemoved={loadGroup}
+            />
           </div>
 
           {/* Add Member Section */}
