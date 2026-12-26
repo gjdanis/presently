@@ -366,3 +366,34 @@ def test_get_wishlist_excludes_received(
     items = wishlist_service.get_user_wishlist(sample_profile["id"])
     assert len(items) == 1
     assert items[0].name == "Second Item"
+
+
+def test_owner_removed_from_a_group_no_longer_sees_it_on_their_items(
+    clean_db: Any,
+    sample_profile: dict[str, Any],
+    sample_group: dict[str, Any],
+    sample_wishlist_item: dict[str, Any],
+    wishlist_service: WishlistService,
+):
+    """The owner shares an item with two groups, then is removed from one. The item still
+    has that assignment, but the owner no longer sees the group on it, and saving the item
+    with the groups they're shown works (instead of failing on the group they left)."""
+    owner = sample_profile["id"]
+    item_id = sample_wishlist_item["id"]
+    kept_group = sample_group["id"]
+
+    cursor = clean_db.cursor()
+    cursor.execute("INSERT INTO groups (name, created_by) VALUES ('Old Group', %s) RETURNING id", (owner,))
+    left_group = str(cursor.fetchone()[0])
+    cursor.execute("INSERT INTO item_group_assignments (item_id, group_id) VALUES (%s, %s)", (item_id, left_group))
+    # The owner was never a member / has been removed from Old Group
+    clean_db.commit()
+    cursor.close()
+
+    [listed] = wishlist_service.get_user_wishlist(owner)
+    assert {str(g.id) for g in listed.groups} == {kept_group}
+    assert {str(g.id) for g in wishlist_service.get_wishlist_item(owner, item_id).groups} == {kept_group}
+
+    # The edit dialog sends back the groups it was shown
+    updated = wishlist_service.update_wishlist_item(owner, item_id, group_ids=[g.id for g in listed.groups])
+    assert {str(g.id) for g in updated.groups} == {kept_group}

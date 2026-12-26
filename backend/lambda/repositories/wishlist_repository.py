@@ -154,16 +154,37 @@ class WishlistRepository:
         query = "DELETE FROM wishlist_items WHERE id = %s"
         return execute_delete(query, (item_id,))
 
-    def get_item_groups(self, item_id: str) -> list[GroupInfoEntity]:
-        """Get groups assigned to an item."""
-        query = """
-            SELECT g.id, g.name
-            FROM groups g
-            JOIN item_group_assignments iga ON g.id = iga.group_id
-            WHERE iga.item_id = %s
+    def get_items_groups_visible_to(
+        self, item_ids: list[str], viewer_id: str
+    ) -> dict[str, list[GroupInfoEntity]]:
+        """Get each item's groups that the viewer is a member of, in one query.
+
+        This is the only way to load an item's groups. Non-owners must not learn
+        about (or that there are) groups they don't belong to. For the owner it's
+        every group they shared the item with and are still in.
+        Returns {item_id: [groups]}; items with no visible groups are left out.
         """
-        results = execute_query(query, (item_id,))
-        return [GroupInfoEntity(**row) for row in results]
+        if not item_ids:
+            return {}
+        query = """
+            SELECT iga.item_id, g.id, g.name
+            FROM item_group_assignments iga
+            JOIN groups g ON g.id = iga.group_id
+            JOIN group_memberships gm ON gm.group_id = iga.group_id AND gm.user_id = %s
+            WHERE iga.item_id = ANY(%s::uuid[])
+            ORDER BY g.name
+        """
+        results = execute_query(query, (viewer_id, item_ids))
+        groups_by_item: dict[str, list[GroupInfoEntity]] = {}
+        for row in results:
+            groups_by_item.setdefault(str(row["item_id"]), []).append(
+                GroupInfoEntity(id=row["id"], name=row["name"])
+            )
+        return groups_by_item
+
+    def get_item_groups_visible_to(self, item_id: str, viewer_id: str) -> list[GroupInfoEntity]:
+        """Get one item's groups that the viewer is a member of."""
+        return self.get_items_groups_visible_to([item_id], viewer_id).get(item_id, [])
 
     def assign_item_to_groups(self, item_id: str, group_ids: list[str]) -> None:
         """Assign item to groups. Replaces existing assignments."""

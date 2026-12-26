@@ -28,11 +28,13 @@ class WishlistService:
     def get_user_wishlist(self, user_id: str) -> list[WishlistItemResponse]:
         """Get all wishlist items for a user."""
         items = self.wishlist_repo.get_user_wishlist_items(user_id)
+        groups_by_item = self.wishlist_repo.get_items_groups_visible_to(
+            [str(item.id) for item in items], user_id
+        )
 
         response_items = []
         for item in items:
-            # Get groups for each item
-            groups = self.wishlist_repo.get_item_groups(str(item.id))
+            groups = groups_by_item.get(str(item.id), [])
 
             # Convert S3 URI to presigned URL
             photo_url = s3_uri_to_presigned_url(item.photo_url) if item.photo_url else None
@@ -85,7 +87,7 @@ class WishlistService:
             self.wishlist_repo.assign_item_to_groups(str(item.id), [str(gid) for gid in group_ids])
 
         # Get group names for response
-        groups = self.wishlist_repo.get_item_groups(str(item.id))
+        groups = self.wishlist_repo.get_item_groups_visible_to(str(item.id), user_id)
 
         # Convert S3 URI to presigned URL
         photo_url_presigned = (
@@ -120,8 +122,8 @@ class WishlistService:
         if not is_owner and not has_group_access:
             raise ForbiddenError("You do not have access to this wishlist item")
 
-        # Get groups
-        groups = self.wishlist_repo.get_item_groups(item_id)
+        # Only the item's groups the viewer is in (for the owner: every group they shared it with)
+        groups = self.wishlist_repo.get_item_groups_visible_to(item_id, user_id)
 
         # Convert S3 URI to presigned URL
         photo_url = s3_uri_to_presigned_url(item.photo_url) if item.photo_url else None
@@ -177,7 +179,7 @@ class WishlistService:
             self.wishlist_repo.assign_item_to_groups(item_id, [str(gid) for gid in group_ids])
 
         # Get groups for response
-        groups = self.wishlist_repo.get_item_groups(item_id)
+        groups = self.wishlist_repo.get_item_groups_visible_to(item_id, user_id)
 
         # Convert S3 URI to presigned URL
         photo_url_presigned = (
@@ -228,7 +230,7 @@ class WishlistService:
         if not updated_item:
             raise NotFoundError("Wishlist item not found")
 
-        groups = self.wishlist_repo.get_item_groups(item_id)
+        groups = self.wishlist_repo.get_item_groups_visible_to(item_id, user_id)
         photo_url = s3_uri_to_presigned_url(updated_item.photo_url) if updated_item.photo_url else None
 
         return WishlistItemResponse(
