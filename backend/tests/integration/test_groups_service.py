@@ -437,3 +437,76 @@ def test_group_page_claim_visibility_when_an_item_is_shared_with_two_groups(
     seen_by_clara = item_as_seen_by(clara, group_b)
     assert seen_by_clara.is_purchased is True
     assert seen_by_clara.purchased_by is None
+
+
+def test_item_shared_with_two_groups_only_shows_groups_the_viewer_is_in(
+    clean_db: Any, sample_profile: dict[str, Any], groups_service: GroupsService
+):
+    """Joe shares a Paper Shredder with "Joe and Celeste" (Joe, Celeste) and "Wong Family" (Joe, Clara).
+
+    Clara isn't in "Joe and Celeste", so she must not see it on the item, or learn that it
+    exists, either on the group page or when opening the item. Joe, the owner, sees both.
+    """
+    from uuid import uuid4
+
+    from services.wishlist_service import WishlistService
+
+    joe = sample_profile["id"]
+    cursor = clean_db.cursor()
+
+    def person(name: str) -> str:
+        user_id = str(uuid4())
+        cursor.execute(
+            "INSERT INTO profiles (id, email, name) VALUES (%s, %s, %s)", (user_id, f"{uuid4()}@example.com", name)
+        )
+        return user_id
+
+    def group(name: str, *member_ids: str) -> str:
+        cursor.execute("INSERT INTO groups (name, created_by) VALUES (%s, %s) RETURNING id", (name, joe))
+        group_id = str(cursor.fetchone()[0])
+        for user_id in member_ids:
+            cursor.execute(
+                "INSERT INTO group_memberships (user_id, group_id, role) VALUES (%s, %s, 'member')", (user_id, group_id)
+            )
+        return group_id
+
+    celeste = person("Celeste")
+    clara = person("Clara")
+    joe_and_celeste = group("Joe and Celeste", joe, celeste)
+    wong_family = group("Wong Family", joe, clara)
+
+    cursor.execute("INSERT INTO wishlist_items (user_id, name) VALUES (%s, 'Paper Shredder') RETURNING id", (joe,))
+    item_id = str(cursor.fetchone()[0])
+    for group_id in (joe_and_celeste, wong_family):
+        cursor.execute("INSERT INTO item_group_assignments (item_id, group_id) VALUES (%s, %s)", (item_id, group_id))
+    # A second item, only in the Wong Family, so groups must be matched to the right item
+    cursor.execute("INSERT INTO wishlist_items (user_id, name) VALUES (%s, 'Desk Lamp') RETURNING id", (joe,))
+    lamp_id = str(cursor.fetchone()[0])
+    cursor.execute("INSERT INTO item_group_assignments (item_id, group_id) VALUES (%s, %s)", (lamp_id, wong_family))
+    clean_db.commit()
+    cursor.close()
+
+    def group_ids_on_group_page(viewer: str, group_id: str, of_item: str = item_id) -> set[str]:
+        detail = groups_service.get_group_detail(viewer, group_id)
+        [item] = [i for w in detail.wishlists for i in w.items if str(i.id) == of_item]
+        return {str(g.id) for g in item.groups}
+
+    def group_ids_on_item(viewer: str) -> set[str]:
+        return {str(g.id) for g in WishlistService().get_wishlist_item(viewer, item_id).groups}
+
+    # Clara only sees the Wong Family, wherever she looks
+    assert group_ids_on_group_page(clara, wong_family) == {wong_family}
+    assert group_ids_on_item(clara) == {wong_family}
+
+    # Celeste only sees Joe and Celeste
+    assert group_ids_on_group_page(celeste, joe_and_celeste) == {joe_and_celeste}
+    assert group_ids_on_item(celeste) == {joe_and_celeste}
+
+    # Joe, the owner, sees both groups
+    both = {joe_and_celeste, wong_family}
+    assert group_ids_on_group_page(joe, wong_family) == both
+    assert group_ids_on_item(joe) == both
+
+    # The lamp only shows its own group, even next to the shredder
+    assert group_ids_on_group_page(joe, wong_family, of_item=lamp_id) == {wong_family}
+    assert group_ids_on_group_page(clara, wong_family, of_item=lamp_id) == {wong_family}

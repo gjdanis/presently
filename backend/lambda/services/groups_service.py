@@ -104,6 +104,12 @@ class GroupsService:
         # Get wishlist items
         wishlist_items = self.repo.get_group_wishlist_items(group_id)
 
+        # Each item's groups, limited to the ones the viewer is in: others must not even
+        # learn those groups exist. (For the owner that's every group they shared it with.)
+        groups_by_item = self.wishlist_repo.get_items_groups_visible_to(
+            [str(item.id) for item in wishlist_items], user_id
+        )
+
         # Group items by user and apply privacy rules
         wishlists_by_user: dict[str, list[dict]] = {}
         member_ids = {str(m.user_id) for m in members}
@@ -129,8 +135,7 @@ class GroupsService:
             # Convert S3 URI to presigned URL
             photo_url = s3_uri_to_presigned_url(item.photo_url) if item.photo_url else None
 
-            # Get groups for this item
-            item_groups = self.wishlist_repo.get_item_groups(str(item.id))
+            item_groups = groups_by_item.get(str(item.id), [])
 
             wishlists_by_user[owner_id].append(
                 {
